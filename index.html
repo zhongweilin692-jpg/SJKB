@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v1.0</title>
+  <title>Lotmi-汽配组销售数据分析 v1.1</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -34,8 +34,10 @@
       transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .card:hover {
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
     }
+    .tab-view { contain: layout style; }
+    .table-wrap { contain: content; }
     .kpi-card {
       position: relative;
       overflow: hidden;
@@ -138,7 +140,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">v1.0</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">v1.1</span>
           </div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap mt-0.5">
             <span id="hdr-source">来源：12月卖出记录.csv</span>
@@ -675,7 +677,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong>v1.0</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong>v1.1</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -693,13 +695,25 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- Loading Overlay -->
-  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center">
-    <div class="bg-white rounded-2xl p-6 shadow-2xl flex items-center gap-4 max-w-xs">
-      <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin shrink-0"></div>
-      <div>
-        <div class="text-sm font-bold text-slate-900" id="loading-title">正在解析文件...</div>
-        <div class="text-xs text-slate-500 mt-0.5" id="loading-desc">请稍候，本地计算完成后自动刷新</div>
+  <!-- Progress Modal (Non-blocking UI) -->
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 shadow-2xl w-full max-w-md space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin shrink-0"></div>
+          <div>
+            <div class="text-sm font-bold text-slate-900" id="loading-title">正在极速解析文件...</div>
+            <div class="text-xs text-slate-500 mt-0.5" id="loading-desc">后台线程解析中，界面不会卡死</div>
+          </div>
+        </div>
+        <span id="loading-pct" class="text-xs font-extrabold text-blue-600 tabular-nums">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="loading-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-150" style="width: 6%"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-slate-500">
+        <span id="loading-elapsed" class="tabular-nums">已用时 0.0s</span>
+        <button id="btn-cancel-import" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-medium cursor-pointer transition">取消导入</button>
       </div>
     </div>
   </div>
@@ -710,6 +724,13 @@
   <script>
     (function () {
       'use strict';
+
+      // Global Chart.js performance tuning: zero animation lag on filters & tab switches
+      if (window.Chart) {
+        Chart.defaults.animation = false;
+        Chart.defaults.responsive = true;
+        Chart.defaults.maintainAspectRatio = false;
+      }
 
       // ==================== CONSTANTS & STORAGE ====================
       const STORAGE_KEYS = {
@@ -749,7 +770,15 @@
         liqSearch: '',
         previewPotential: false,
         activeTab: 'overview',
-        charts: {}
+        charts: {},
+        aggCacheKey: '',
+        dataVersion: 1,
+        liqVersion: 0,
+        refundVersion: 0,
+        activeWorker: null,
+        importTimer: null,
+        importStartMs: 0,
+        lastImportMs: 0
       };
 
       // ==================== HELPERS ====================
@@ -796,12 +825,40 @@
         document.getElementById('toast-container').appendChild(el);
         setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
       }
-      function setLoading(show, title = '正在解析文件...', desc = '请稍候，本地计算完成后自动刷新') {
+      function setLoading(show, title = '正在极速解析文件...', desc = '后台线程解析中，界面不会卡死', pct = 0) {
         const ov = document.getElementById('loading-overlay');
         document.getElementById('loading-title').textContent = title;
         document.getElementById('loading-desc').textContent = desc;
+        const bar = document.getElementById('loading-bar');
+        const pctEl = document.getElementById('loading-pct');
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        bar.style.width = `${Math.max(4, clamped)}%`;
+        pctEl.textContent = `${clamped}%`;
         ov.classList.toggle('hidden', !show);
         ov.classList.toggle('flex', show);
+        if (show) {
+          if (!state.importTimer) {
+            state.importStartMs = performance.now();
+            document.getElementById('loading-elapsed').textContent = '已用时 0.0s';
+            state.importTimer = setInterval(() => {
+              const sec = ((performance.now() - state.importStartMs) / 1000).toFixed(1);
+              document.getElementById('loading-elapsed').textContent = `已用时 ${sec}s`;
+            }, 100);
+          }
+        } else {
+          if (state.importTimer) { clearInterval(state.importTimer); state.importTimer = null; }
+        }
+      }
+      function updateProgress(pct, desc, title) {
+        if (title) document.getElementById('loading-title').textContent = title;
+        if (desc) document.getElementById('loading-desc').textContent = desc;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        document.getElementById('loading-bar').style.width = `${Math.max(4, clamped)}%`;
+        document.getElementById('loading-pct').textContent = `${clamped}%`;
+      }
+      function debounce(fn, ms = 120) {
+        let t;
+        return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
       }
       function destroyChart(id) {
         if (state.charts[id]) {
@@ -864,14 +921,63 @@
         return m;
       }
 
-      // ==================== PERSISTENCE INIT ====================
-      function loadSavedState() {
+      // ==================== INDEXEDDB & PERSISTENCE ====================
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open('lotmi_autoparts_db_v1', 1);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onsuccess = e => resolve(e.target.result);
+          req.onerror = e => reject(e.target.error);
+        });
+      }
+      async function idbSet(key, val) {
+        try {
+          const db = await openIDB();
+          return new Promise((resolve) => {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(val, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch (e) { return false; }
+      }
+      async function idbGet(key) {
+        try {
+          const db = await openIDB();
+          return new Promise((resolve) => {
+            const tx = db.transaction('kv', 'readonly');
+            const req = tx.objectStore('kv').get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          });
+        } catch (e) { return null; }
+      }
+      async function saveLiqPoolAsync(skuArray, meta) {
+        state.liqMeta = meta;
+        safeSetLS(STORAGE_KEYS.liqMeta, meta);
+        const ok = await idbSet('liq_skus', skuArray);
+        if (!ok && skuArray.length <= 80000) {
+          safeSetLS(STORAGE_KEYS.liqSkus, skuArray);
+        } else {
+          try { localStorage.removeItem(STORAGE_KEYS.liqSkus); } catch (_) {}
+        }
+      }
+      async function loadSavedState() {
         const savedRef = safeGetLS(STORAGE_KEYS.manualRefunds, {});
         if (savedRef && typeof savedRef === 'object') state.manualRefunds = savedRef;
-        const savedSkus = safeGetLS(STORAGE_KEYS.liqSkus, []);
+        let savedSkus = await idbGet('liq_skus');
+        if (!Array.isArray(savedSkus) || !savedSkus.length) {
+          savedSkus = safeGetLS(STORAGE_KEYS.liqSkus, []);
+        }
         if (Array.isArray(savedSkus) && savedSkus.length) {
           state.liqSet = new Set(savedSkus.map(normSku).filter(Boolean));
           state.liqMeta = safeGetLS(STORAGE_KEYS.liqMeta, { source: '浏览器缓存', count: state.liqSet.size });
+          state.liqVersion++;
+          renderAll();
         }
       }
 
@@ -1764,6 +1870,7 @@
             if (!isNaN(v) && v > 0) state.manualRefunds[rep] = Math.round(v * 100) / 100;
             else delete state.manualRefunds[rep];
             safeSetLS(STORAGE_KEYS.manualRefunds, state.manualRefunds);
+            state.refundVersion++;
             renderAll();
             showToast(`已更新 ${rep} 手填退款金额`, 'success');
           });
@@ -1805,19 +1912,35 @@
         `).join('');
       }
 
-      // ==================== MASTER RENDER ====================
+      // ==================== MASTER RENDER (MEMOIZED) ====================
       let lastAgg = null;
-      function renderAll() {
+      function getAggCacheKey() {
+        const f = state.filters;
+        return `${state.dataVersion}|${state.liqVersion}|${state.refundVersion}|${f.rep}|${f.acc}|${f.targetMonth}|${f.dateStart}|${f.dateEnd}`;
+      }
+      function ensureAgg() {
+        const key = getAggCacheKey();
+        if (!lastAgg || state.aggCacheKey !== key) {
+          const filtered = getFilteredRecords();
+          lastAgg = computeAggregates(filtered);
+          state.aggCacheKey = key;
+        }
+        return lastAgg;
+      }
+      function renderAll(forceRecompute = false) {
+        if (forceRecompute) state.aggCacheKey = '';
         updateHeaderStatus();
-        const filtered = getFilteredRecords();
-        lastAgg = computeAggregates(filtered);
-        if (state.activeTab === 'overview') renderOverview(lastAgg);
-        else if (state.activeTab === 'newlisting') renderNewListing(lastAgg);
-        else if (state.activeTab === 'liquidation') renderLiquidation(lastAgg);
-        else if (state.activeTab === 'accounts') renderAccounts(lastAgg);
+        const agg = ensureAgg();
+        requestAnimationFrame(() => {
+          if (state.activeTab === 'overview') renderOverview(agg);
+          else if (state.activeTab === 'newlisting') renderNewListing(agg);
+          else if (state.activeTab === 'liquidation') renderLiquidation(agg);
+          else if (state.activeTab === 'accounts') renderAccounts(agg);
+        });
       }
 
       function switchTab(tab) {
+        if (state.activeTab === tab) return;
         state.activeTab = tab;
         document.querySelectorAll('#nav-tabs .tab-btn').forEach(btn => {
           const isAct = btn.dataset.tab === tab;
@@ -1827,20 +1950,497 @@
         document.querySelectorAll('.tab-view').forEach(v => {
           v.classList.toggle('hidden', v.id !== `view-${tab}`);
         });
-        if (lastAgg) renderAll();
+        renderAll(false);
       }
 
-      // ==================== FILE IMPORT LOGIC (SHEETJS) ====================
+      // ==================== ULTRA-FAST WEB WORKER IMPORT ENGINE ====================
+      function cancelActiveImport() {
+        if (state.activeWorker) {
+          state.activeWorker.terminate();
+          state.activeWorker = null;
+        }
+        setLoading(false);
+        showToast('已取消文件导入', 'info');
+      }
+
+      // Worker 1: Selective XLSX ZIP reader using native DecompressionStream('deflate-raw')
+      // Reads ONLY xl/workbook.xml, xl/_rels/workbook.xml.rels, xl/sharedStrings.xml, and the SINGLE target sheet XML!
+      // Zero SheetJS bloat -> handles 50MB-200MB .xlsx files without white screen or freezing!
+      const LIQ_WORKER_CODE = `
+        const decoder = new TextDecoder('utf-8');
+        function normSku(s) {
+          return String(s || '').trim().replace(/[\\r\\n\\t]/g, '').toUpperCase();
+        }
+        function decodeXmlEntities(s) {
+          if (s.indexOf('&') === -1) return s;
+          return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+        }
+        function colFromRef(ref) {
+          let i = 0;
+          while (i < ref.length && ref.charCodeAt(i) >= 65 && ref.charCodeAt(i) <= 90) i++;
+          return ref.slice(0, i);
+        }
+        function readUint16(dv, o) { return dv.getUint16(o, true); }
+        function readUint32(dv, o) { return dv.getUint32(o, true); }
+
+        async function parseZipDirectory(file) {
+          const tailLen = Math.min(file.size, 65557);
+          const tailBuf = await file.slice(file.size - tailLen, file.size).arrayBuffer();
+          const dv = new DataView(tailBuf);
+          let eocdOff = -1;
+          for (let i = tailBuf.byteLength - 22; i >= 0; i--) {
+            if (dv.getUint32(i, true) === 0x06054b50) { eocdOff = i; break; }
+          }
+          if (eocdOff === -1) throw new Error('无效的 XLSX (ZIP) 文件结构');
+          const cdSize = readUint32(dv, eocdOff + 12);
+          const cdOffset = readUint32(dv, eocdOff + 16);
+          const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+          const cdv = new DataView(cdBuf);
+          const entries = new Map();
+          let p = 0;
+          while (p + 46 <= cdBuf.byteLength) {
+            if (cdv.getUint32(p, true) !== 0x02014b50) break;
+            const method = readUint16(cdv, p + 10);
+            const compSize = readUint32(cdv, p + 20);
+            const uncompSize = readUint32(cdv, p + 24);
+            const nameLen = readUint16(cdv, p + 28);
+            const extraLen = readUint16(cdv, p + 30);
+            const commentLen = readUint16(cdv, p + 32);
+            const localOff = readUint32(cdv, p + 42);
+            const name = decoder.decode(new Uint8Array(cdBuf, p + 46, nameLen));
+            entries.set(name, { name, method, compSize, uncompSize, localOff });
+            p += 46 + nameLen + extraLen + commentLen;
+          }
+          return entries;
+        }
+
+        async function getEntryStream(file, entry) {
+          const hdrBuf = await file.slice(entry.localOff, entry.localOff + 30).arrayBuffer();
+          const dv = new DataView(hdrBuf);
+          const nameLen = readUint16(dv, 26);
+          const extraLen = readUint16(dv, 28);
+          const dataStart = entry.localOff + 30 + nameLen + extraLen;
+          const rawBlob = file.slice(dataStart, dataStart + entry.compSize);
+          if (entry.method === 0) {
+            return rawBlob.stream();
+          } else if (entry.method === 8) {
+            if (typeof DecompressionStream === 'undefined') {
+              throw new Error('当前浏览器不支持原生 DecompressionStream');
+            }
+            return rawBlob.stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          }
+          throw new Error('不支持的 ZIP 压缩方式: ' + entry.method);
+        }
+
+        async function readEntryText(file, entry) {
+          const stream = await getEntryStream(file, entry);
+          const res = new Response(stream);
+          return await res.text();
+        }
+
+        async function extractSharedStrings(file, entry) {
+          if (!entry) return [];
+          postMessage({ type: 'progress', pct: 18, desc: '正在读取共享文本池 (sharedStrings)...' });
+          const stream = await getEntryStream(file, entry);
+          const reader = stream.getReader();
+          const strings = [];
+          let carry = '';
+          let bytesRead = 0;
+          const totalHint = Math.max(1, entry.uncompSize || entry.compSize * 4);
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            bytesRead += value.byteLength;
+            carry += decoder.decode(value, { stream: true });
+            let idx = 0;
+            while (true) {
+              const sIdx = carry.indexOf('<si', idx);
+              if (sIdx === -1) break;
+              const eIdx = carry.indexOf('</si>', sIdx);
+              if (eIdx === -1) break;
+              const block = carry.slice(sIdx, eIdx + 5);
+              // Fast extract all <t ...>...</t> inside <si>
+              if (block.indexOf('</t>') !== -1) {
+                let txt = '';
+                let tPos = 0;
+                while (true) {
+                  const tStart = block.indexOf('<t', tPos);
+                  if (tStart === -1) break;
+                  const gt = block.indexOf('>', tStart);
+                  if (gt === -1) break;
+                  const tEnd = block.indexOf('</t>', gt);
+                  if (tEnd === -1) break;
+                  txt += block.slice(gt + 1, tEnd);
+                  tPos = tEnd + 4;
+                }
+                strings.push(decodeXmlEntities(txt));
+              } else {
+                strings.push('');
+              }
+              idx = eIdx + 5;
+            }
+            carry = carry.slice(idx);
+            if (strings.length % 50000 === 0) {
+              const pct = 18 + Math.min(28, (bytesRead / totalHint) * 28);
+              postMessage({ type: 'progress', pct, desc: '已索引共享文本 ' + strings.length.toLocaleString() + ' 条...' });
+            }
+          }
+          return strings;
+        }
+
+        async function parseCsvStream(file) {
+          postMessage({ type: 'progress', pct: 15, desc: '正在流式解析 CSV 销库文件...' });
+          const sample = new Uint8Array(await file.slice(0, Math.min(file.size, 65536)).arrayBuffer());
+          let enc = 'utf-8';
+          const utfTest = new TextDecoder('utf-8').decode(sample);
+          if (!/sku/i.test(utfTest) && !utfTest.includes('编码')) enc = 'gb18030';
+          const dec = new TextDecoder(enc);
+          const reader = file.stream().getReader();
+          let carry = '';
+          let headerParsed = false;
+          let skuIdx = -1;
+          let delim = ',';
+          const skus = new Set();
+          let readBytes = 0;
+
+          function splitLine(line) {
+            const out = [];
+            let cur = '', inQ = false;
+            for (let i = 0; i < line.length; i++) {
+              const ch = line[i];
+              if (ch === '"') { inQ = !inQ; continue; }
+              if (ch === delim && !inQ) { out.push(cur); cur = ''; continue; }
+              cur += ch;
+            }
+            out.push(cur);
+            return out;
+          }
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            readBytes += value.byteLength;
+            carry += dec.decode(value, { stream: true });
+            const lines = carry.split(/\\r?\\n/);
+            carry = lines.pop();
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i];
+              if (!line) continue;
+              if (!headerParsed) {
+                if (line.indexOf('\\t') !== -1 && line.indexOf(',') === -1) delim = '\\t';
+                const cols = splitLine(line).map(c => c.replace(/^\\uFEFF/, '').trim());
+                skuIdx = cols.findIndex(c => c === 'SKU编码');
+                if (skuIdx === -1) skuIdx = cols.findIndex(c => /SKU编码/i.test(c));
+                if (skuIdx === -1) skuIdx = cols.findIndex(c => /SKU/i.test(c));
+                if (skuIdx === -1) skuIdx = 0;
+                headerParsed = true;
+              } else {
+                const cols = splitLine(line);
+                if (cols[skuIdx]) {
+                  const s = normSku(cols[skuIdx]);
+                  if (s && s !== 'SKU' && s !== 'SKU编码') skus.add(s);
+                }
+              }
+            }
+            if (skus.size % 10000 === 0) {
+              postMessage({ type: 'progress', pct: 15 + (readBytes / Math.max(1, file.size)) * 80, desc: '已提取 ' + skus.size.toLocaleString() + ' 个唯一 SKU...' });
+            }
+          }
+          if (carry) {
+            const cols = splitLine(carry);
+            if (cols[skuIdx]) {
+              const s = normSku(cols[skuIdx]);
+              if (s) skus.add(s);
+            }
+          }
+          return { skus: Array.from(skus), sheetName: 'CSV', colName: 'SKU编码' };
+        }
+
+        onmessage = async (e) => {
+          const { file } = e.data;
+          try {
+            if (/\\.(csv|txt)$/i.test(file.name)) {
+              const res = await parseCsvStream(file);
+              postMessage({ type: 'done', ...res });
+              return;
+            }
+            postMessage({ type: 'progress', pct: 6, desc: '正在定位 Excel 目录结构...' });
+            const entries = await parseZipDirectory(file);
+            const wbEntry = entries.get('xl/workbook.xml');
+            const relsEntry = entries.get('xl/_rels/workbook.xml.rels');
+            if (!wbEntry || !relsEntry) throw new Error('未找到 workbook.xml');
+
+            const [wbXml, relsXml] = await Promise.all([
+              readEntryText(file, wbEntry),
+              readEntryText(file, relsEntry)
+            ]);
+
+            const sheetMatches = [...wbXml.matchAll(/<sheet[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"[^>]*\\/?>/g)];
+            const relMap = new Map();
+            for (const m of relsXml.matchAll(/<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"[^>]*\\/?>/g)) {
+              let tgt = m[2].replace(/^\\//, '');
+              if (!tgt.startsWith('xl/')) tgt = 'xl/' + tgt;
+              relMap.set(m[1], tgt);
+            }
+            if (!sheetMatches.length) throw new Error('Excel 内没有分表');
+            let chosen = sheetMatches.find(m => m[1].trim().includes('销库清理池')) || sheetMatches[0];
+            const sheetName = decodeXmlEntities(chosen[1]);
+            const sheetPath = relMap.get(chosen[2]);
+            const sheetEntry = entries.get(sheetPath);
+            if (!sheetEntry) throw new Error('未找到分表数据文件: ' + sheetPath);
+
+            postMessage({ type: 'progress', pct: 12, desc: '已锁定目标分表「' + sheetName + '」，跳过其余无用分表...' });
+            const ssEntry = entries.get('xl/sharedStrings.xml');
+            const sharedStrings = await extractSharedStrings(file, ssEntry);
+
+            postMessage({ type: 'progress', pct: 48, desc: '正在流式扫描「' + sheetName + '」中的 SKU编码 列...' });
+            const stream = await getEntryStream(file, sheetEntry);
+            const reader = stream.getReader();
+            const skus = new Set();
+            let carry = '';
+            let targetCol = null;
+            let detectedColName = 'SKU编码';
+            let rowCount = 0;
+            let bytesRead = 0;
+            const totalHint = Math.max(1, sheetEntry.uncompSize || sheetEntry.compSize * 5);
+
+            function extractCellVal(cellXml) {
+              const tMatch = cellXml.match(/\\bt="([^"]+)"/);
+              const t = tMatch ? tMatch[1] : '';
+              if (t === 'inlineStr') {
+                const im = cellXml.match(/<t[^>]*>([\\s\\S]*?)<\\/t>/);
+                return im ? decodeXmlEntities(im[1]) : '';
+              }
+              const vm = cellXml.match(/<v>([\\s\\S]*?)<\\/v>/);
+              if (!vm) return '';
+              if (t === 's') {
+                const idx = parseInt(vm[1], 10);
+                return sharedStrings[idx] !== undefined ? sharedStrings[idx] : '';
+              }
+              return decodeXmlEntities(vm[1]);
+            }
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              bytesRead += value.byteLength;
+              carry += decoder.decode(value, { stream: true });
+              let pos = 0;
+              while (true) {
+                const rStart = carry.indexOf('<row', pos);
+                if (rStart === -1) break;
+                const rEnd = carry.indexOf('</row>', rStart);
+                if (rEnd === -1) break;
+                const rowXml = carry.slice(rStart, rEnd + 6);
+                pos = rEnd + 6;
+                rowCount++;
+
+                if (!targetCol && rowCount <= 10) {
+                  // Find SKU编码 header column letter in first 10 rows
+                  const cells = rowXml.match(/<c\\b[^>]*>([\\s\\S]*?)<\\/c>/g) || [];
+                  let fallbackCol = null;
+                  for (const cXml of cells) {
+                    const rm = cXml.match(/\\br="([A-Z]+)\\d+"/);
+                    if (!rm) continue;
+                    const val = extractCellVal(cXml).trim();
+                    if (val === 'SKU编码') { targetCol = rm[1]; detectedColName = val; break; }
+                    if (!fallbackCol && /SKU编码/i.test(val)) { fallbackCol = { col: rm[1], name: val }; }
+                    else if (!fallbackCol && /SKU/i.test(val)) { fallbackCol = { col: rm[1], name: val }; }
+                  }
+                  if (!targetCol && fallbackCol) { targetCol = fallbackCol.col; detectedColName = fallbackCol.name; }
+                  continue;
+                }
+
+                if (targetCol) {
+                  // Fast regex match ONLY for the target column cell!
+                  const needle = 'r="' + targetCol;
+                  let cIdx = rowXml.indexOf(needle);
+                  while (cIdx !== -1) {
+                    const after = rowXml.charCodeAt(cIdx + needle.length);
+                    if (after >= 48 && after <= 57) {
+                      const cStart = rowXml.lastIndexOf('<c', cIdx);
+                      const cEnd = rowXml.indexOf('</c>', cIdx);
+                      if (cStart !== -1 && cEnd !== -1) {
+                        const val = extractCellVal(rowXml.slice(cStart, cEnd + 4));
+                        const s = normSku(val);
+                        if (s && s !== 'SKU' && s !== 'SKU编码') skus.add(s);
+                      }
+                      break;
+                    }
+                    cIdx = rowXml.indexOf(needle, cIdx + 2);
+                  }
+                }
+              }
+              carry = carry.slice(pos);
+              if (rowCount % 15000 === 0) {
+                const pct = 48 + Math.min(48, (bytesRead / totalHint) * 48);
+                postMessage({ type: 'progress', pct, desc: '已扫描 ' + rowCount.toLocaleString() + ' 行，匹配 ' + skus.size.toLocaleString() + ' 个 SKU...' });
+              }
+            }
+            if (!targetCol) throw new Error('在「' + sheetName + '」前 10 行未找到 SKU编码 列');
+            postMessage({ type: 'done', skus: Array.from(skus), sheetName, colName: detectedColName });
+          } catch (err) {
+            postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
+          }
+        };
+      `;
+
+      // Worker 2: Fast streaming CSV parser for Table 1 (卖出记录.csv)
+      const SALES_CSV_WORKER_CODE = `
+        function normSku(s) { return String(s || '').trim().replace(/[\\r\\n\\t]/g, '').toUpperCase(); }
+        function parseNum(v) {
+          if (!v) return 0;
+          const n = parseFloat(String(v).replace(/[¥$,\\s%]/g, ''));
+          return isFinite(n) ? n : 0;
+        }
+        function parseDateYm(val) {
+          if (!val) return '';
+          const m = String(val).match(/(\\d{4})[\\/\\-](\\d{1,2})/);
+          return m ? m[1] + '-' + m[2].padStart(2, '0') : '';
+        }
+        function parseDateDay(val) {
+          if (!val) return '';
+          const m = String(val).match(/(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})/);
+          return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : '';
+        }
+        function splitCsvLine(line) {
+          const out = [];
+          let cur = '', inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+              else inQ = !inQ;
+            } else if (ch === ',' && !inQ) {
+              out.push(cur); cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          out.push(cur);
+          return out;
+        }
+        onmessage = async (e) => {
+          const { file } = e.data;
+          try {
+            const sample = new Uint8Array(await file.slice(0, Math.min(file.size, 65536)).arrayBuffer());
+            let enc = 'utf-8';
+            const test = new TextDecoder('utf-8').decode(sample);
+            if (!test.includes('账号简称') && !test.includes('SKU')) enc = 'gb18030';
+            const dec = new TextDecoder(enc);
+            const reader = file.stream().getReader();
+            let carry = '', headerIdx = null, readBytes = 0;
+            const records = [];
+            const monthCounts = {};
+
+            function bindHeader(line) {
+              const cols = splitCsvLine(line).map(c => c.replace(/^\\uFEFF/, '').trim());
+              const idx = (name) => cols.indexOf(name);
+              const req = ['SKU', '管理销售', '账号简称'];
+              const missing = req.filter(r => idx(r) === -1);
+              if (missing.length) throw new Error('缺少关键列：' + missing.join('、'));
+              headerIdx = {
+                acc: idx('账号简称'), rep: idx('管理销售'), sku: idx('SKU'), spu: idx('SPU'),
+                dev: idx('产品开发时间'), pay: idx('付款时间'), gmv: idx('毛销售额（¥）'),
+                gp: idx('毛利润（¥）'), cost: idx('成本价（¥）'), qty: idx('销售数量'),
+                ref: idx('退款金额（¥）'), ads: idx('广告费（¥）'), orig: idx('折前价'),
+                sale: idx('售价'), promo: idx('促销最低价'), star: idx('产品总星级'),
+                cat1: idx('ozon一级分类'), attr: idx('物品属性'), stat: idx('商品状态'),
+                src: idx('刊登来源'), ost: idx('订单状态'), isRef: idx('是否退款')
+              };
+            }
+
+            function pushRow(line) {
+              if (!line) return;
+              const c = splitCsvLine(line);
+              const sku = String(c[headerIdx.sku] || '').trim();
+              const gmv = parseNum(c[headerIdx.gmv]);
+              if (!sku && gmv === 0) return;
+              const payDay = parseDateDay(c[headerIdx.pay]);
+              if (payDay) {
+                const ym = payDay.slice(0, 7);
+                monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+              }
+              records.push({
+                acc: String(c[headerIdx.acc] || '').trim(),
+                rep: String(c[headerIdx.rep] || '未分配').trim(),
+                sku, skuNorm: normSku(sku),
+                spu: String(c[headerIdx.spu] || '').trim(),
+                devYm: parseDateYm(c[headerIdx.dev]),
+                payDay, gmv,
+                gp: parseNum(c[headerIdx.gp]),
+                costBi: parseNum(c[headerIdx.cost]),
+                qty: Math.round(parseNum(c[headerIdx.qty])),
+                refund: parseNum(c[headerIdx.ref]),
+                ads: parseNum(c[headerIdx.ads]),
+                origP: parseNum(c[headerIdx.orig]),
+                saleP: parseNum(c[headerIdx.sale]),
+                promoP: parseNum(c[headerIdx.promo]),
+                star: String(c[headerIdx.star] || '-').trim() || '-',
+                cat1: String(c[headerIdx.cat1] || '未分类').trim() || '未分类',
+                attr: String(c[headerIdx.attr] || '未分类').trim() || '未分类',
+                stat: String(c[headerIdx.stat] || '').trim(),
+                src: String(c[headerIdx.src] || '未知').trim() || '未知',
+                ost: String(c[headerIdx.ost] || '').trim(),
+                isRef: String(c[headerIdx.isRef] || '').trim() === '是'
+              });
+            }
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              readBytes += value.byteLength;
+              carry += dec.decode(value, { stream: true });
+              const lines = carry.split(/\\r?\\n/);
+              carry = lines.pop();
+              for (let i = 0; i < lines.length; i++) {
+                if (!headerIdx) { if (lines[i].trim()) bindHeader(lines[i]); }
+                else pushRow(lines[i]);
+              }
+              if (records.length % 5000 === 0 && records.length > 0) {
+                postMessage({ type: 'progress', pct: 10 + (readBytes / Math.max(1, file.size)) * 85, desc: '已解析 ' + records.length.toLocaleString() + ' 笔订单...' });
+              }
+            }
+            if (carry.trim() && headerIdx) pushRow(carry);
+            postMessage({ type: 'done', records, monthCounts });
+          } catch (err) {
+            postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
+          }
+        };
+      `;
+
+      function runWorker(code, file, onProgress, onDone, onError) {
+        if (state.activeWorker) { state.activeWorker.terminate(); state.activeWorker = null; }
+        const blob = new Blob([code], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        const worker = new Worker(url);
+        state.activeWorker = worker;
+        worker.onmessage = (e) => {
+          const d = e.data;
+          if (d.type === 'progress') onProgress(d.pct, d.desc);
+          else if (d.type === 'done') {
+            worker.terminate(); URL.revokeObjectURL(url); state.activeWorker = null;
+            onDone(d);
+          } else if (d.type === 'error') {
+            worker.terminate(); URL.revokeObjectURL(url); state.activeWorker = null;
+            onError(new Error(d.message));
+          }
+        };
+        worker.onerror = (err) => {
+          worker.terminate(); URL.revokeObjectURL(url); state.activeWorker = null;
+          onError(new Error(err.message || '后台解析线程异常'));
+        };
+        worker.postMessage({ file });
+      }
+
       function parseDateYm(val) {
         if (!val) return '';
         if (typeof val === 'number' && val > 20000 && val < 80000) {
           const d = new Date(Math.round((val - 25569) * 86400 * 1000));
           return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
         }
-        const s = String(val).trim();
-        const m = s.match(/(\d{4})[\/\-](\d{1,2})/);
-        if (m) return `${m[1]}-${m[2].padStart(2, '0')}`;
-        return '';
+        const m = String(val).trim().match(/(\d{4})[\/\-](\d{1,2})/);
+        return m ? `${m[1]}-${m[2].padStart(2, '0')}` : '';
       }
       function parseDateDay(val) {
         if (!val) return '';
@@ -1848,10 +2448,8 @@
           const d = new Date(Math.round((val - 25569) * 86400 * 1000));
           return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
         }
-        const s = String(val).trim();
-        const m = s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-        return '';
+        const m = String(val).trim().match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+        return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
       }
       function parseNum(v) {
         if (typeof v === 'number') return isFinite(v) ? v : 0;
@@ -1859,139 +2457,103 @@
         return isFinite(n) ? n : 0;
       }
 
-      function readWorkbookFromFile(file, callback) {
-        const reader = new FileReader();
-        const isCsv = /\.csv$/i.test(file.name) || /\.txt$/i.test(file.name);
-        reader.onload = e => {
-          try {
-            let wb;
-            if (isCsv) {
-              const bytes = new Uint8Array(e.target.result);
-              let text = new TextDecoder('utf-8').decode(bytes);
-              if (!text.includes('账号简称') && !text.includes('SKU')) {
-                try { text = new TextDecoder('gb18030').decode(bytes); } catch (_) {}
-              }
-              wb = XLSX.read(text, { type: 'string' });
-            } else {
-              wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            }
-            callback(null, wb);
-          } catch (err) { callback(err); }
-        };
-        reader.onerror = () => callback(new Error('文件读取失败'));
-        reader.readAsArrayBuffer(file);
+      function applyImportedSales(fileName, newRecords, monthCounts, elapsedMs) {
+        const topMonth = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || state.filters.targetMonth;
+        state.records = newRecords;
+        state.dataVersion++;
+        state.dataset = { meta: { sourceFile: fileName, totalRows: newRecords.length, defaultMonth: topMonth } };
+        state.filters = { rep: '', acc: '', targetMonth: topMonth, dateStart: '', dateEnd: '' };
+        state.newSkuPage = 1; state.liqPage = 1;
+        state.lastImportMs = elapsedMs;
+        populateFilterDropdowns();
+        setLoading(false);
+        renderAll(true);
+        showToast(`极速导入完成（${(elapsedMs / 1000).toFixed(2)}s）：${fmtNum(newRecords.length)} 笔订单，新登基准月已切至 ${topMonth}`, 'success');
       }
 
       function handleSalesFile(file) {
         if (!file) return;
-        setLoading(true, '正在导入卖出记录...', file.name);
-        setTimeout(() => {
-          readWorkbookFromFile(file, (err, wb) => {
-            if (err) { setLoading(false); showToast('解析卖出记录失败：' + err.message, 'error'); return; }
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            const jsonRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-            if (!jsonRows.length) { setLoading(false); showToast('文件中未找到数据行', 'warn'); return; }
-
-            const required = ['SKU', '管理销售', '账号简称'];
-            const headers = Object.keys(jsonRows[0]);
-            const missing = required.filter(h => !headers.includes(h));
-            if (missing.length) {
-              setLoading(false);
-              showToast(`缺少关键列：${missing.join('、')}`, 'error');
-              return;
+        const t0 = performance.now();
+        setLoading(true, '正在极速导入卖出记录...', file.name, 5);
+        if (/\.csv$/i.test(file.name)) {
+          runWorker(
+            SALES_CSV_WORKER_CODE, file,
+            (pct, desc) => updateProgress(pct, desc),
+            (res) => applyImportedSales(file.name, res.records, res.monthCounts, performance.now() - t0),
+            (err) => { setLoading(false); showToast('导入 CSV 失败：' + err.message, 'error'); }
+          );
+          return;
+        }
+        // Fallback for .xlsx/.xls sales records using stripped-down SheetJS options
+        const reader = new FileReader();
+        reader.onload = e => {
+          setTimeout(() => {
+            try {
+              const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellStyles: false, cellHTML: false, cellFormula: false, sheetStubs: false });
+              const ws = wb.Sheets[wb.SheetNames[0]];
+              const jsonRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+              if (!jsonRows.length) { setLoading(false); showToast('文件中未找到数据行', 'warn'); return; }
+              const headers = Object.keys(jsonRows[0]);
+              const missing = ['SKU', '管理销售', '账号简称'].filter(h => !headers.includes(h));
+              if (missing.length) { setLoading(false); showToast(`缺少关键列：${missing.join('、')}`, 'error'); return; }
+              const monthCounts = {};
+              const newRecords = jsonRows.map(r => {
+                const sku = String(r['SKU'] || '').trim();
+                const payDay = parseDateDay(r['付款时间']);
+                if (payDay) { const ym = payDay.slice(0, 7); monthCounts[ym] = (monthCounts[ym] || 0) + 1; }
+                return {
+                  acc: String(r['账号简称'] || '').trim(),
+                  rep: String(r['管理销售'] || '未分配').trim(),
+                  sku, skuNorm: normSku(sku),
+                  spu: String(r['SPU'] || '').trim(),
+                  devYm: parseDateYm(r['产品开发时间']),
+                  payDay, gmv: parseNum(r['毛销售额（¥）']),
+                  gp: parseNum(r['毛利润（¥）']), costBi: parseNum(r['成本价（¥）']),
+                  qty: Math.round(parseNum(r['销售数量'])), refund: parseNum(r['退款金额（¥）']),
+                  ads: parseNum(r['广告费（¥）']), origP: parseNum(r['折前价']),
+                  saleP: parseNum(r['售价']), promoP: parseNum(r['促销最低价']),
+                  star: String(r['产品总星级'] || '-').trim() || '-',
+                  cat1: String(r['ozon一级分类'] || '未分类').trim() || '未分类',
+                  attr: String(r['物品属性'] || '未分类').trim() || '未分类',
+                  stat: String(r['商品状态'] || '').trim(),
+                  src: String(r['刊登来源'] || '未知').trim() || '未知',
+                  ost: String(r['订单状态'] || '').trim(),
+                  isRef: String(r['是否退款'] || '').trim() === '是'
+                };
+              }).filter(r => r.sku || r.gmv !== 0);
+              applyImportedSales(file.name, newRecords, monthCounts, performance.now() - t0);
+            } catch (err) {
+              setLoading(false); showToast('解析 Excel 失败：' + err.message, 'error');
             }
-
-            const newRecords = jsonRows.map(r => {
-              const sku = String(r['SKU'] || '').trim();
-              return {
-                acc: String(r['账号简称'] || '').trim(),
-                rep: String(r['管理销售'] || '未分配').trim(),
-                sku,
-                skuNorm: normSku(sku),
-                spu: String(r['SPU'] || '').trim(),
-                devYm: parseDateYm(r['产品开发时间']),
-                payDay: parseDateDay(r['付款时间']),
-                gmv: parseNum(r['毛销售额（¥）']),
-                gp: parseNum(r['毛利润（¥）']),
-                costBi: parseNum(r['成本价（¥）']),
-                qty: Math.round(parseNum(r['销售数量'])),
-                refund: parseNum(r['退款金额（¥）']),
-                ads: parseNum(r['广告费（¥）']),
-                origP: parseNum(r['折前价']),
-                saleP: parseNum(r['售价']),
-                promoP: parseNum(r['促销最低价']),
-                star: String(r['产品总星级'] || '-').trim() || '-',
-                cat1: String(r['ozon一级分类'] || '未分类').trim() || '未分类',
-                attr: String(r['物品属性'] || '未分类').trim() || '未分类',
-                stat: String(r['商品状态'] || '').trim(),
-                src: String(r['刊登来源'] || '未知').trim() || '未知',
-                ost: String(r['订单状态'] || '').trim(),
-                isRef: String(r['是否退款'] || '').trim() === '是'
-              };
-            }).filter(r => r.sku || r.gmv !== 0);
-
-            // Detect dominant payment month automatically
-            const monthCounts = {};
-            newRecords.forEach(r => {
-              const m = r.payDay ? r.payDay.slice(0, 7) : '';
-              if (m) monthCounts[m] = (monthCounts[m] || 0) + 1;
-            });
-            const topMonth = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || state.filters.targetMonth;
-
-            state.records = newRecords;
-            state.dataset = { meta: { sourceFile: file.name, totalRows: newRecords.length, defaultMonth: topMonth } };
-            state.filters.rep = '';
-            state.filters.acc = '';
-            state.filters.dateStart = '';
-            state.filters.dateEnd = '';
-            state.filters.targetMonth = topMonth;
-            state.newSkuPage = 1;
-            state.liqPage = 1;
-
-            populateFilterDropdowns();
-            setLoading(false);
-            renderAll();
-            showToast(`已成功导入 ${fmtNum(newRecords.length)} 笔卖出记录，新登基准月已切换至 ${topMonth}`, 'success');
-          });
-        }, 60);
+          }, 30);
+        };
+        reader.readAsArrayBuffer(file);
       }
 
       function handleLiqFile(file) {
         if (!file) return;
-        setLoading(true, '正在解析销库清理池...', file.name);
-        setTimeout(() => {
-          readWorkbookFromFile(file, (err, wb) => {
-            if (err) { setLoading(false); showToast('解析销库文件失败：' + err.message, 'error'); return; }
-            // Find sheet matching 销库清理池
-            let targetSheetName = wb.SheetNames.find(n => n.trim().includes('销库清理池')) || wb.SheetNames[0];
-            const ws = wb.Sheets[targetSheetName];
-            const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-            if (!rows.length) { setLoading(false); showToast(`分表「${targetSheetName}」无数据`, 'warn'); return; }
-
-            const headers = Object.keys(rows[0]);
-            let skuCol = headers.find(h => h.trim() === 'SKU编码')
-              || headers.find(h => h.toUpperCase().includes('SKU编码'))
-              || headers.find(h => h.toUpperCase().includes('SKU'));
-            if (!skuCol) {
-              setLoading(false);
-              showToast(`在分表「${targetSheetName}」中未找到「SKU编码」列`, 'error');
-              return;
-            }
-            const skus = [];
-            rows.forEach(r => {
-              const s = normSku(r[skuCol]);
-              if (s) skus.push(s);
-            });
-            state.liqSet = new Set(skus);
-            state.liqMeta = { source: `${file.name} · ${targetSheetName}`, count: state.liqSet.size };
-            safeSetLS(STORAGE_KEYS.liqSkus, [...state.liqSet]);
-            safeSetLS(STORAGE_KEYS.liqMeta, state.liqMeta);
+        const t0 = performance.now();
+        setLoading(true, '正在后台极速扫描销库清理池...', `${file.name}（仅提取目标列，跳过无关分表）`, 4);
+        runWorker(
+          LIQ_WORKER_CODE, file,
+          (pct, desc) => updateProgress(pct, desc),
+          async (res) => {
+            const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+            state.liqSet = new Set(res.skus);
+            state.liqVersion++;
             state.liqPage = 1;
+            const meta = { source: `${file.name} · ${res.sheetName} (${elapsed}s)`, count: state.liqSet.size };
+            await saveLiqPoolAsync(res.skus, meta);
             setLoading(false);
-            renderAll();
-            showToast(`销库清理池已导入：${fmtNum(state.liqSet.size)} 个唯一 SKU（来自「${targetSheetName}」→「${skuCol}」）`, 'success');
-          });
-        }, 60);
+            renderAll(true);
+            showToast(`销库池极速导入成功（耗时 ${elapsed}s）：${fmtNum(state.liqSet.size)} 个唯一 SKU（来自「${res.sheetName}」→「${res.colName}」）`, 'success');
+          },
+          (err) => {
+            // Fallback message with clear suggestion
+            setLoading(false);
+            showToast('解析失败：' + err.message + '（如为旧版 .xls 请另存为 .xlsx 或直接粘贴 SKU编码）', 'error');
+          }
+        );
       }
 
       // ==================== EXPORT HANDLERS ====================
@@ -2115,10 +2677,11 @@
         });
 
         // Search & Pagination
-        document.getElementById('new-sku-search').addEventListener('input', e => {
+        document.getElementById('btn-cancel-import').addEventListener('click', cancelActiveImport);
+        document.getElementById('new-sku-search').addEventListener('input', debounce(e => {
           state.newSkuSearch = e.target.value; state.newSkuPage = 1;
           if (lastAgg) renderNewSkuTable(lastAgg.newRecords);
-        });
+        }, 120));
         document.getElementById('new-sku-prev').addEventListener('click', () => {
           if (state.newSkuPage > 1) { state.newSkuPage--; if (lastAgg) renderNewSkuTable(lastAgg.newRecords); }
         });
@@ -2126,10 +2689,10 @@
           state.newSkuPage++; if (lastAgg) renderNewSkuTable(lastAgg.newRecords);
         });
 
-        document.getElementById('liq-search').addEventListener('input', e => {
+        document.getElementById('liq-search').addEventListener('input', debounce(e => {
           state.liqSearch = e.target.value; state.liqPage = 1;
           if (lastAgg) renderLiquidation(lastAgg);
-        });
+        }, 120));
         document.getElementById('liq-prev').addEventListener('click', () => {
           if (state.liqPage > 1) { state.liqPage--; if (lastAgg) renderLiquidation(lastAgg); }
         });
@@ -2141,9 +2704,9 @@
           if (lastAgg) renderLiquidation(lastAgg);
         });
 
-        document.getElementById('acc-search').addEventListener('input', () => {
+        document.getElementById('acc-search').addEventListener('input', debounce(() => {
           if (lastAgg) renderAccounts(lastAgg);
-        });
+        }, 120));
 
         // Manual refund helpers
         document.getElementById('btn-sync-file-refund').addEventListener('click', () => {
@@ -2153,12 +2716,14 @@
             if (val > 0) state.manualRefunds[rep] = Math.round(val * 100) / 100;
           });
           safeSetLS(STORAGE_KEYS.manualRefunds, state.manualRefunds);
+          state.refundVersion++;
           renderAll();
           showToast('已将表内退款金额同步填入各组员', 'success');
         });
         document.getElementById('btn-clear-manual-refund').addEventListener('click', () => {
           state.manualRefunds = {};
           safeSetLS(STORAGE_KEYS.manualRefunds, state.manualRefunds);
+          state.refundVersion++;
           renderAll();
           showToast('已清空全部手填退款', 'info');
         });
@@ -2172,27 +2737,26 @@
           const items = txt.split(/[\r\n,，;；\s\t]+/).map(normSku).filter(Boolean);
           if (!items.length) { showToast('请先粘贴至少一个 SKU 编码', 'warn'); return; }
           state.liqSet = new Set(items);
-          state.liqMeta = { source: '手动粘贴', count: state.liqSet.size };
-          safeSetLS(STORAGE_KEYS.liqSkus, [...state.liqSet]);
-          safeSetLS(STORAGE_KEYS.liqMeta, state.liqMeta);
+          state.liqVersion++;
           state.liqPage = 1;
-          renderAll();
+          saveLiqPoolAsync([...state.liqSet], { source: '手动粘贴', count: state.liqSet.size });
+          renderAll(true);
           showToast(`已应用 ${fmtNum(state.liqSet.size)} 个销库 SKU 编码并完成重算`, 'success');
         });
 
         document.getElementById('btn-clear-liq').addEventListener('click', () => {
           state.liqSet = new Set();
-          state.liqMeta = { source: '', count: 0 };
-          safeSetLS(STORAGE_KEYS.liqSkus, []);
-          safeSetLS(STORAGE_KEYS.liqMeta, state.liqMeta);
+          state.liqVersion++;
+          saveLiqPoolAsync([], { source: '', count: 0 });
           document.getElementById('txt-liq-paste').value = '';
-          renderAll();
+          renderAll(true);
           showToast('已清空销库清理池', 'info');
         });
 
         document.getElementById('btn-restore-default').addEventListener('click', () => {
           state.dataset = rawEmbedded;
           state.records = decodeDataset(rawEmbedded);
+          state.dataVersion++;
           state.filters = {
             rep: '', acc: '',
             targetMonth: rawEmbedded.meta.defaultMonth || '2026-12',
@@ -2207,11 +2771,11 @@
       // ==================== BOOT ====================
       function boot() {
         state.records = decodeDataset(rawEmbedded);
-        loadSavedState();
         populateFilterDropdowns();
         initEvents();
-        renderAll();
+        renderAll(true);
         if (window.lucide) lucide.createIcons();
+        loadSavedState();
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
       else boot();
