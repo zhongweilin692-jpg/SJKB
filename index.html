@@ -787,9 +787,9 @@
             <textarea id="txt-liq-paste" rows="4" placeholder="例如：&#10;AAD0461131002&#10;PPP0289666002&#10;PPP0161371001" class="w-full border border-slate-300 rounded-lg p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] text-slate-500" id="imp-liq-meta">当前已存 0 个唯一 SKU 编码</span>
-              <div class="flex gap-2">
-                <button id="btn-clear-liq" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer">清空销库池</button>
-                <button id="btn-apply-liq-paste" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer">应用粘贴列表</button>
+              <div class="flex gap-2 shrink-0">
+                <button id="btn-clear-liq" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer">清空销库池</button>
+                <button id="btn-apply-liq-paste" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer">应用粘贴列表</button>
               </div>
             </div>
           </div>
@@ -846,7 +846,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.0</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.2</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -854,13 +854,23 @@
       </div>
       <div class="p-5 space-y-4 text-xs text-slate-700">
         <div id="update-status-box" class="rounded-xl p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900"></div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800">远程实时检测地址（可选）</span>
+            <button id="btn-remote-check-now" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold cursor-pointer">立即检测远程更新</button>
+          </div>
+          <input id="input-update-url" type="text" placeholder="部署在服务器/GitHub时填 version.json 或新版 HTML 地址（同源部署可留空）" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="text-[10px] text-slate-500 leading-snug">
+            说明：若将本 HTML 部署到内网/GitHub Pages/Nginx 并在同目录放置 <code>{"version":"v2.3","notes":"..."}</code>（<code>version.json</code>），系统每 60 秒及切回标签页时自动检测，<strong>无需强刷页面</strong>即可亮红点并支持一键拉取新版；纯本地双击 <code>file://</code> 打开时浏览器禁止静默读磁盘，需重新打开新版文件。
+          </div>
+        </div>
         <div class="space-y-2">
           <div class="font-bold text-slate-900">最近更新记录（Changelog）</div>
           <ul class="space-y-2 border-l-2 border-slate-200 pl-3" id="update-changelog-list"></ul>
         </div>
-        <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-          <span>每次更新代码并递增版本号后，右上角会自动亮红点提示。</span>
-          <button id="btn-mark-ver-seen" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">我知道了（消除红点）</button>
+        <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+          <button id="btn-reload-new-ver" class="hidden px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">立即刷新至新版本</button>
+          <button id="btn-mark-ver-seen" class="ml-auto px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">我知道了（消除红点）</button>
         </div>
       </div>
     </div>
@@ -912,6 +922,7 @@
       const APP_BUILD_DATE = '2026-12-28';
       const APP_CHANGELOG = [
         { ver: 'v2.1', date: '2026-12-28', notes: '取消独立汇报页，将各模块分析与2027年1月规划整合进主看板；所有分析文字均支持点击直接编辑并自动保存。' },
+        { ver: 'v2.2', date: '2026-12-28', notes: '彻底修复 11 月等 GBK/GB18030 编码 CSV 及全角「￥」列名导入失败；升级「检查更新」支持实时远程轮询检测（无需强刷即可亮红点并一键更新）与自定义 version.json 地址；优化销库按钮单行排版。' },
         { ver: 'v2.0', date: '2026-12-28', notes: '锁定销库加回公式 (BE商品成本×80%+CR毛利)>0；新增版本号旁「检查更新」与自动红点提示。' },
         { ver: 'v1.5', date: '2026-12-28', notes: '销库 80% 亏损阈值基准从 BI 单件成本价切换为 BE 商品成本（¥）。' },
         { ver: 'v1.4', date: '2026-12-28', notes: '精简新登过程诊断矩阵冗余说明与右侧 2 列促销字段。' },
@@ -922,6 +933,7 @@
       ];
       const STORAGE_KEYS = {
         seenVersion: 'lotmi_autoparts_seen_version',
+        updateUrl: 'lotmi_autoparts_update_url',
         customNotes: 'lotmi_autoparts_custom_notes_v2',
         manualRefunds: 'lotmi_autoparts_manual_refunds_v1',
         liqSkus: 'lotmi_autoparts_liq_skus_v1',
@@ -2428,23 +2440,61 @@
       }
 
       // ==================== CHECK UPDATE & RED DOT ====================
+      let remoteNewVersion = null;
       function checkVersionBadge() {
         const seen = safeGetLS(STORAGE_KEYS.seenVersion, '');
         const dot = document.getElementById('update-red-dot');
-        if (seen !== APP_VERSION) dot.classList.remove('hidden');
+        if (remoteNewVersion || seen !== APP_VERSION) dot.classList.remove('hidden');
         else dot.classList.add('hidden');
+      }
+      async function probeRemoteVersion(silent = true) {
+        const customUrl = (safeGetLS(STORAGE_KEYS.updateUrl, '') || '').trim();
+        const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        const target = customUrl || (isHttp ? './version.json' : '');
+        if (!target) {
+          if (!silent) showToast('当前为本地/离线预览环境，请填写远程 version.json 地址以启用免刷新检测', 'info');
+          return null;
+        }
+        try {
+          const sep = target.includes('?') ? '&' : '?';
+          const res = await fetch(`${target}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.version && data.version !== APP_VERSION) {
+            remoteNewVersion = data;
+            checkVersionBadge();
+            if (!silent) showToast(`发现远程新版本 ${data.version}，请点击「立即刷新至新版本」`, 'success');
+            return data;
+          } else {
+            remoteNewVersion = null;
+            checkVersionBadge();
+            if (!silent) showToast(`远程核对完成：当前 ${APP_VERSION} 已是最新`, 'success');
+            return null;
+          }
+        } catch (err) {
+          if (!silent) showToast('远程版本检测未连通：' + (err.message || '网络不可用'), 'warn');
+          return null;
+        }
       }
       function openUpdateModal() {
         const seen = safeGetLS(STORAGE_KEYS.seenVersion, '');
         const isNew = seen !== APP_VERSION;
         document.getElementById('modal-curr-ver').textContent = APP_VERSION;
         const box = document.getElementById('update-status-box');
-        if (isNew) {
+        document.getElementById('input-update-url').value = safeGetLS(STORAGE_KEYS.updateUrl, '') || '';
+        const reloadBtn = document.getElementById('btn-reload-new-ver');
+        if (remoteNewVersion) {
+          box.className = 'rounded-xl p-3.5 bg-rose-50 border border-rose-200 text-rose-900';
+          box.innerHTML = `<strong>检测到远程新版本 ${remoteNewVersion.version}</strong>（当前：${APP_VERSION}）${remoteNewVersion.notes ? '：' + remoteNewVersion.notes : ''}`;
+          reloadBtn.classList.remove('hidden');
+        } else if (isNew) {
           box.className = 'rounded-xl p-3.5 bg-rose-50 border border-rose-200 text-rose-900';
           box.innerHTML = `<strong>发现新版本 ${APP_VERSION}</strong>（上次已读：${seen || '首次使用'}）· 更新日期 ${APP_BUILD_DATE}。查看下方变更记录后点击「我知道了」即可消除红点。`;
+          reloadBtn.classList.add('hidden');
         } else {
           box.className = 'rounded-xl p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900';
-          box.innerHTML = `<strong>当前已是最新版本 ${APP_VERSION}</strong> · 构建日期 ${APP_BUILD_DATE}。后续替换新代码并递增版本号后，按钮右上角会自动亮起红点提示。`;
+          box.innerHTML = `<strong>当前已是最新版本 ${APP_VERSION}</strong> · 构建日期 ${APP_BUILD_DATE}。点击上方「立即检测远程更新」可免刷新核对服务器版本。`;
+          reloadBtn.classList.add('hidden');
         }
         document.getElementById('update-changelog-list').innerHTML = APP_CHANGELOG.map((item, idx) => `
           <li>
@@ -2888,28 +2938,51 @@
           try {
             const sample = new Uint8Array(await file.slice(0, Math.min(file.size, 65536)).arrayBuffer());
             let enc = 'utf-8';
-            const test = new TextDecoder('utf-8').decode(sample);
-            if (!test.includes('账号简称') && !test.includes('SKU')) enc = 'gb18030';
+            if (sample.length >= 2 && sample[0] === 0xff && sample[1] === 0xfe) enc = 'utf-16le';
+            else if (sample.length >= 2 && sample[0] === 0xfe && sample[1] === 0xff) enc = 'utf-16be';
+            else {
+              const test = new TextDecoder('utf-8').decode(sample);
+              // Must verify CHINESE header keywords, not ASCII 'SKU' which appears in GBK too!
+              if (!test.includes('账号简称') && !test.includes('管理销售') && !test.includes('毛销售')) {
+                enc = 'gb18030';
+              }
+            }
             const dec = new TextDecoder(enc);
             const reader = file.stream().getReader();
             let carry = '', headerIdx = null, readBytes = 0;
             const records = [];
             const monthCounts = {};
 
+            function normColName(s) {
+              return String(s || '').replace(/^\\uFEFF/, '').trim()
+                .replace(/￥/g, '¥').replace(/\\(/g, '（').replace(/\\)/g, '）').replace(/\\s+/g, '');
+            }
             function bindHeader(line) {
-              const cols = splitCsvLine(line).map(c => c.replace(/^\\uFEFF/, '').trim());
-              const idx = (name) => cols.indexOf(name);
+              const rawCols = splitCsvLine(line);
+              const normCols = rawCols.map(normColName);
+              const idx = (...names) => {
+                for (const n of names) {
+                  const target = normColName(n);
+                  const found = normCols.indexOf(target);
+                  if (found !== -1) return found;
+                }
+                return -1;
+              };
               const req = ['SKU', '管理销售', '账号简称'];
               const missing = req.filter(r => idx(r) === -1);
-              if (missing.length) throw new Error('缺少关键列：' + missing.join('、'));
+              if (missing.length) throw new Error('缺少关键列：' + missing.join('、') + '（已识别首列：' + rawCols.slice(0, 5).join('/') + '）');
               headerIdx = {
                 acc: idx('账号简称'), rep: idx('管理销售'), sku: idx('SKU'), spu: idx('SPU'),
-                dev: idx('产品开发时间'), pay: idx('付款时间'), gmv: idx('毛销售额（¥）'),
-                gp: idx('毛利润（¥）'), cost: idx('商品成本（¥）'), qty: idx('销售数量'),
-                ref: idx('退款金额（¥）'), ads: idx('广告费（¥）'), orig: idx('折前价'),
-                sale: idx('售价'), promo: idx('促销最低价'), star: idx('产品总星级'),
-                cat1: idx('ozon一级分类'), attr: idx('物品属性'), stat: idx('商品状态'),
-                src: idx('刊登来源'), ost: idx('订单状态'), isRef: idx('是否退款')
+                dev: idx('产品开发时间'), pay: idx('付款时间'),
+                gmv: idx('毛销售额（¥）', '毛销售额（￥）'),
+                gp: idx('毛利润（¥）', '毛利润（￥）'),
+                cost: idx('商品成本（¥）', '商品成本（￥）', '成本价（¥）', '成本价（￥）'),
+                qty: idx('销售数量'),
+                ref: idx('退款金额（¥）', '退款金额（￥）'),
+                ads: idx('广告费（¥）', '广告费（￥）'),
+                orig: idx('折前价'), sale: idx('售价'), promo: idx('促销最低价'),
+                star: idx('产品总星级'), cat1: idx('ozon一级分类'), attr: idx('物品属性'),
+                stat: idx('商品状态'), src: idx('刊登来源'), ost: idx('订单状态'), isRef: idx('是否退款')
               };
             }
 
@@ -3070,8 +3143,8 @@
                   sku, skuNorm: normSku(sku),
                   spu: String(r['SPU'] || '').trim(),
                   devYm: parseDateYm(r['产品开发时间']),
-                  payDay, gmv: parseNum(r['毛销售额（¥）']),
-                  gp: parseNum(r['毛利润（¥）']), costBi: parseNum(r['商品成本（¥）']),
+                  payDay, gmv: parseNum(r['毛销售额（¥）'] ?? r['毛销售额（￥）']),
+                  gp: parseNum(r['毛利润（¥）'] ?? r['毛利润（￥）']), costBi: parseNum(r['商品成本（¥）'] ?? r['商品成本（￥）'] ?? r['成本价（¥）'] ?? r['成本价（￥）']),
                   qty: Math.round(parseNum(r['销售数量'])), refund: parseNum(r['退款金额（¥）']),
                   ads: parseNum(r['广告费（¥）']), origP: parseNum(r['折前价']),
                   saleP: parseNum(r['售价']), promoP: parseNum(r['促销最低价']),
@@ -3235,6 +3308,21 @@
         document.getElementById('btn-close-update-modal').addEventListener('click', () => {
           const m = document.getElementById('update-modal');
           m.classList.add('hidden'); m.classList.remove('flex');
+        });
+        document.getElementById('input-update-url').addEventListener('change', e => {
+          safeSetLS(STORAGE_KEYS.updateUrl, e.target.value.trim());
+          showToast('已保存远程版本检测地址', 'info');
+        });
+        document.getElementById('btn-remote-check-now').addEventListener('click', async () => {
+          const val = document.getElementById('input-update-url').value.trim();
+          safeSetLS(STORAGE_KEYS.updateUrl, val);
+          await probeRemoteVersion(false);
+          openUpdateModal();
+        });
+        document.getElementById('btn-reload-new-ver').addEventListener('click', () => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('_v', remoteNewVersion ? remoteNewVersion.version : Date.now());
+          window.location.href = url.toString();
         });
         document.getElementById('btn-mark-ver-seen').addEventListener('click', () => {
           safeSetLS(STORAGE_KEYS.seenVersion, APP_VERSION);
@@ -3445,6 +3533,9 @@
         if (window.lucide) lucide.createIcons();
         checkVersionBadge();
         loadSavedState();
+        probeRemoteVersion(true);
+        setInterval(() => probeRemoteVersion(true), 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) probeRemoteVersion(true); });
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
       else boot();
