@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v1.2</title>
+  <title>Lotmi-汽配组销售数据分析 v1.4</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -140,7 +140,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">v1.2</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">v1.4</span>
           </div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap mt-0.5">
             <span id="hdr-source">来源：12月卖出记录.csv</span>
@@ -381,7 +381,7 @@
         <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-slate-900">新登结果背后的过程差异诊断矩阵</h2>
-            <p class="text-[11px] text-slate-500">围绕「选品差异」「刊登数量」「刊登质量」「活动促销」四大过程维度，横向对比各组员新登表现</p>
+            
           </div>
           <span id="new-matrix-window" class="badge bg-indigo-50 text-indigo-700 border border-indigo-200">窗口：2026-11 ~ 2026-12</span>
         </div>
@@ -399,8 +399,7 @@
                 <th class="text-right bg-amber-50/50">【质量】A/A+星级占比</th>
                 <th class="text-right bg-amber-50/50">【质量】D/E/F低星占比</th>
                 <th class="text-right bg-rose-50/50">【促销】折前→售价折扣</th>
-                <th class="text-right bg-rose-50/50">【促销】售价→促销折让</th>
-                <th class="text-right bg-rose-50/50">【促销】广告投入</th>
+
               </tr>
             </thead>
             <tbody id="tbody-new-matrix"></tbody>
@@ -517,9 +516,16 @@
             </p>
           </div>
           <div class="flex flex-col gap-2 shrink-0">
+            <label class="flex flex-col gap-1 text-[11px] font-medium text-slate-700">
+              <span>剔除触发口径（可切换核对）</span>
+              <select id="f-liq-rule" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="gp_lt_neg80">CR毛利 &lt; -(BI成本 × 80%)（深度亏损）</option>
+                <option value="loss_lt_80">亏损额 &lt; BI成本 × 80%（浅度亏损）</option>
+              </select>
+            </label>
             <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2 cursor-pointer">
               <input id="chk-preview-potential" type="checkbox" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
-              仅预览潜在超亏订单（不计入核算）
+              仅预览符合条件的全部订单（不计入核算）
             </label>
             <button id="btn-liq-goto-import" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -531,6 +537,7 @@
 
       <!-- Liquidation KPIs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="liq-kpi-grid"></div>
+      <div id="liq-diag-bar" class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1"></div>
 
       <!-- Liquidation Chart + Table -->
       <div class="card p-4">
@@ -725,7 +732,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong>v1.2</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong>v1.4</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -825,6 +832,7 @@
         dailyCosts: [],
         dailyMeta: { sourceFile: rawDailyEmbedded.sourceFile, totalRows: rawDailyEmbedded.totalRows },
         netMode: 'deduct5', // 'deduct5' | 'daily_base'
+        liqRule: 'gp_lt_neg80', // 'gp_lt_neg80' | 'loss_lt_80'
         dataVersion: 1,
         dailyVersion: 1,
         liqVersion: 0,
@@ -1074,7 +1082,11 @@
       function evalLiquidation(r) {
         const inPool = state.liqSet.size > 0 && state.liqSet.has(r.skuNorm);
         const threshold = -(r.costBi * 0.8);
-        const overLoss = r.gp < threshold;
+        // Rule 1 (default): gp < -(costBi * 0.8)  (亏损超过成本价80% -> 加回至0)
+        // Rule 2 (alt):     -(costBi * 0.8) < gp < 0  (亏损金额小于成本价80% -> 加回至0)
+        const overLoss = state.liqRule === 'loss_lt_80'
+          ? (r.gp < 0 && Math.abs(r.gp) < r.costBi * 0.8)
+          : (r.gp < threshold);
         const triggered = inPool && overLoss;
         const addBack = triggered ? -r.gp : 0;
         const gpPost = triggered ? 0 : r.gp;
@@ -1705,7 +1717,7 @@
         // Matrix Table
         const mBody = document.getElementById('tbody-new-matrix');
         if (!repNewRows.length) {
-          mBody.innerHTML = `<tr><td colspan="12" class="text-center py-8 text-slate-400">当前筛选下无新登出单记录</td></tr>`;
+          mBody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">当前筛选下无新登出单记录</td></tr>`;
         } else {
           mBody.innerHTML = repNewRows.map(g => {
             const margin = g.gmv ? g.gp / g.gmv : 0;
@@ -1727,8 +1739,7 @@
                 <td class="text-right tabular-nums bg-amber-50/30 font-semibold ${g.aPlusA / g.orders >= 0.1 ? 'text-emerald-700' : 'text-slate-600'}">${fmtPct(g.aPlusA / g.orders, 1)}</td>
                 <td class="text-right tabular-nums bg-amber-50/30 ${g.lowStar / g.orders >= 0.6 ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${fmtPct(g.lowStar / g.orders, 1)}</td>
                 <td class="text-right tabular-nums bg-rose-50/30">${fmtPct(discPct, 1)}</td>
-                <td class="text-right tabular-nums bg-rose-50/30">${fmtPct(promoPct, 1)}</td>
-                <td class="text-right tabular-nums bg-rose-50/30">${fmtMoney(g.ads)}</td>
+
               </tr>
             `;
           }).join('');
@@ -1925,6 +1936,19 @@
           </div>
         `).join('');
 
+        // Diagnostic verification bar (exact sheet/col + sample SKUs + negative count)
+        const sampleSkus = [...state.liqSet].slice(0, 4).join('、') || '无';
+        const matchedNegCnt = agg.liqMatchedRows.filter(r => r.gp < 0).length;
+        const ruleText = state.liqRule === 'loss_lt_80' ? '0 < |CR毛利| < BI成本×80%' : 'CR毛利 < -(BI成本×80%)';
+        document.getElementById('liq-diag-bar').innerHTML = hasLiq
+          ? `<span class="font-bold text-slate-800">匹配诊断：</span>
+             <span>来源：<strong class="text-slate-800">${state.liqMeta.source || '已导入'}</strong></span>
+             <span>池内SKU示例：<code class="bg-white border border-slate-200 px-1.5 py-0.5 rounded">${sampleSkus}</code></span>
+             <span>命中负毛利订单：<strong class="text-rose-600">${fmtNum(matchedNegCnt)}</strong> 笔</span>
+             <span>符合条件(<code>${ruleText}</code>)并加回：<strong class="text-emerald-700">${fmtNum(agg.liqTriggeredRows.length)}</strong> 笔</span>`
+          : `<span class="font-bold text-amber-800">匹配诊断：</span>
+             <span>尚未导入销库清理池（当前全表负毛利共 <strong>${fmtNum(agg.potentialRows.length)}</strong> 笔满足 <code>${ruleText}</code>）。导入后此处将立即显示来源分表、列名与SKU样本供核对。</span>`;
+
         // Liquidation Rep Chart
         const repRows = [...agg.repRows].sort((a, b) => b.liqAddBack - a.liqAddBack);
         destroyChart('liqRep');
@@ -2077,7 +2101,7 @@
       let lastAgg = null;
       function getAggCacheKey() {
         const f = state.filters;
-        return `${state.dataVersion}|${state.dailyVersion}|${state.netMode}|${state.liqVersion}|${state.refundVersion}|${f.rep}|${f.acc}|${f.targetMonth}|${f.dateStart}|${f.dateEnd}`;
+        return `${state.dataVersion}|${state.dailyVersion}|${state.netMode}|${state.liqRule}|${state.liqVersion}|${state.refundVersion}|${f.rep}|${f.acc}|${f.targetMonth}|${f.dateStart}|${f.dateEnd}`;
       }
       function ensureAgg() {
         const key = getAggCacheKey();
@@ -2253,8 +2277,12 @@
           postMessage({ type: 'progress', pct: 15, desc: '正在流式解析 CSV 销库文件...' });
           const sample = new Uint8Array(await file.slice(0, Math.min(file.size, 65536)).arrayBuffer());
           let enc = 'utf-8';
-          const utfTest = new TextDecoder('utf-8').decode(sample);
-          if (!/sku/i.test(utfTest) && !utfTest.includes('编码')) enc = 'gb18030';
+          if (sample.length >= 2 && sample[0] === 0xff && sample[1] === 0xfe) enc = 'utf-16le';
+          else if (sample.length >= 2 && sample[0] === 0xfe && sample[1] === 0xff) enc = 'utf-16be';
+          else {
+            const utfTest = new TextDecoder('utf-8').decode(sample);
+            if (!/sku/i.test(utfTest) && !utfTest.includes('编码')) enc = 'gb18030';
+          }
           const dec = new TextDecoder(enc);
           const reader = file.stream().getReader();
           let carry = '';
@@ -2336,12 +2364,22 @@
               readEntryText(file, relsEntry)
             ]);
 
-            const sheetMatches = [...wbXml.matchAll(/<sheet[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"[^>]*\\/?>/g)];
+            const sheetMatches = [];
+            for (const m of wbXml.matchAll(/<sheet\\b([^>]+)\\/?>/g)) {
+              const attrs = m[1];
+              const nm = attrs.match(/\\bname="([^"]+)"/);
+              const rid = attrs.match(/\\br:id="([^"]+)"/);
+              if (nm && rid) sheetMatches.push([m[0], nm[1], rid[1]]);
+            }
             const relMap = new Map();
-            for (const m of relsXml.matchAll(/<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"[^>]*\\/?>/g)) {
-              let tgt = m[2].replace(/^\\//, '');
+            for (const m of relsXml.matchAll(/<Relationship\\b([^>]+)\\/?>/g)) {
+              const attrs = m[1];
+              const idm = attrs.match(/\\bId="([^"]+)"/);
+              const tm = attrs.match(/\\bTarget="([^"]+)"/);
+              if (!idm || !tm) continue;
+              let tgt = tm[1].replace(/^\\/+/, '').replace(/^\\.\\.\\//, '');
               if (!tgt.startsWith('xl/')) tgt = 'xl/' + tgt;
-              relMap.set(m[1], tgt);
+              relMap.set(idm[1], tgt);
             }
             if (!sheetMatches.length) throw new Error('Excel 内没有分表');
             let chosen = sheetMatches.find(m => m[1].trim().includes('销库清理池')) || sheetMatches[0];
@@ -2404,8 +2442,9 @@
                     const rm = cXml.match(/\\br="([A-Z]+)\\d+"/);
                     if (!rm) continue;
                     const val = extractCellVal(cXml).trim();
-                    if (val === 'SKU编码') { targetCol = rm[1]; detectedColName = val; break; }
-                    if (!fallbackCol && /SKU编码/i.test(val)) { fallbackCol = { col: rm[1], name: val }; }
+                    const vUp = val.toUpperCase();
+                    if (vUp === 'SKU编码') { targetCol = rm[1]; detectedColName = val; break; }
+                    if (!fallbackCol && vUp.includes('SKU编码')) { fallbackCol = { col: rm[1], name: val }; }
                     else if (!fallbackCol && /SKU/i.test(val)) { fallbackCol = { col: rm[1], name: val }; }
                   }
                   if (!targetCol && fallbackCol) { targetCol = fallbackCol.col; detectedColName = fallbackCol.name; }
@@ -2703,11 +2742,12 @@
             state.liqSet = new Set(res.skus);
             state.liqVersion++;
             state.liqPage = 1;
-            const meta = { source: `${file.name} · ${res.sheetName} (${elapsed}s)`, count: state.liqSet.size };
+            const meta = { source: `${file.name} · ${res.sheetName} · ${res.colName} (${elapsed}s)`, count: state.liqSet.size };
             await saveLiqPoolAsync(res.skus, meta);
             setLoading(false);
             renderAll(true);
-            showToast(`销库池极速导入成功（耗时 ${elapsed}s）：${fmtNum(state.liqSet.size)} 个唯一 SKU（来自「${res.sheetName}」→「${res.colName}」）`, 'success');
+            const aggNow = ensureAgg();
+            showToast(`已导入 ${fmtNum(state.liqSet.size)} 个唯一 SKU（${elapsed}s），命中表一 ${fmtNum(aggNow.liqMatchedRows.length)} 笔，触发加回 ${fmtNum(aggNow.liqTriggeredRows.length)} 笔`, 'success');
           },
           (err) => {
             // Fallback message with clear suggestion
@@ -2913,6 +2953,12 @@
         });
         document.getElementById('liq-next').addEventListener('click', () => {
           state.liqPage++; if (lastAgg) renderLiquidation(lastAgg);
+        });
+        document.getElementById('f-liq-rule').addEventListener('change', e => {
+          state.liqRule = e.target.value;
+          state.liqPage = 1;
+          renderAll(true);
+          showToast(state.liqRule === 'loss_lt_80' ? '已切换为：亏损额 < BI成本×80% 加回至 0' : '已切换为：CR毛利 < -(BI成本×80%) 加回至 0', 'info');
         });
         document.getElementById('chk-preview-potential').addEventListener('change', e => {
           state.previewPotential = e.target.checked; state.liqPage = 1;
