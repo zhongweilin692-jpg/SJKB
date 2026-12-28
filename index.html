@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v1.5</title>
+  <title>Lotmi-汽配组销售数据分析 v2.0</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -140,7 +140,12 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">v1.5</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">v2.0</span>
+            <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>检查更新</span>
+              <span id="update-red-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-slate-900 animate-pulse"></span>
+            </button>
           </div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap mt-0.5">
             <span id="hdr-source">来源：12月卖出记录.csv</span>
@@ -183,6 +188,9 @@
         </button>
         <button data-tab="accounts" class="tab-btn text-slate-300 px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="store" class="w-3.5 h-3.5"></i> 账号明细与退款填报
+        </button>
+        <button data-tab="report" class="tab-btn text-slate-300 px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="presentation" class="w-3.5 h-3.5"></i> 汇报总结与1月规划
         </button>
         <button data-tab="import" class="tab-btn text-slate-300 px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="database" class="w-3.5 h-3.5"></i> 数据导入与维护
@@ -261,6 +269,7 @@
     <!-- ==================== TAB 1: OVERVIEW ==================== -->
     <div id="view-overview" class="tab-view space-y-5">
       <!-- KPI Grid -->
+      <div id="overview-insight" class="rounded-xl bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border border-blue-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4" id="kpi-grid"></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3" id="cost-strip"></div>
 
@@ -446,6 +455,7 @@
         </div>
       </div>
 
+      <div id="newlisting-insight" class="rounded-xl bg-gradient-to-r from-indigo-50 to-white border border-indigo-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
       <!-- New Listing Note on External Metrics -->
       <div class="rounded-xl bg-slate-100 border border-slate-200 px-4 py-3 text-xs text-slate-600 flex items-start gap-2">
         <i data-lucide="info" class="w-4 h-4 text-slate-500 mt-0.5 shrink-0"></i>
@@ -511,7 +521,7 @@
             </h2>
             <p class="text-xs text-slate-700 leading-relaxed">
               ① <strong>匹配条件</strong>：表一（卖出记录）<code>SKU</code> 列 与 表二（销库清理池）分表 <code>销库清理池</code> 中的 <code>SKU编码</code> 精准匹配（自动忽略首尾空格并统一大写）。<br />
-              ② <strong>加回条件</strong>：当匹配到的订单满足 <strong>表一 CR列「毛利润（¥）」 &lt; -(表一 BE列「商品成本（¥）」 × 80%)</strong>（即亏损额超过成本价的 80%）时，将 <strong>毛利润加回至 ¥0.00</strong>，同时 <strong>保持毛销售额（¥）不变</strong>。<br />
+              ② <strong>加回条件（已按最新确认公式默认锁定）</strong>：当匹配到的负毛利订单满足 <strong>(BE列「商品成本（¥）」 × 80%) + CR列「毛利润（¥）」 &gt; 0</strong>（即亏损额未超过商品成本的 80%）时，将 <strong>毛利润加回至 ¥0.00</strong>，同时 <strong>保持毛销售额（¥）不变</strong>。<br />
               ③ <strong>其余情况</strong>：未超亏或毛利为正值，均按原始正常毛利润与毛利率计算。
             </p>
           </div>
@@ -519,8 +529,8 @@
             <label class="flex flex-col gap-1 text-[11px] font-medium text-slate-700">
               <span>剔除触发口径（可切换核对）</span>
               <select id="f-liq-rule" class="border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <option value="gp_lt_neg80">CR毛利 &lt; -(BE商品成本 × 80%)（深度亏损）</option>
-                <option value="loss_lt_80">亏损额 &lt; BE商品成本 × 80%（浅度亏损）</option>
+                <option value="loss_lt_80">(BE商品成本×80%)+CR毛利 &gt; 0（默认确认口径）</option>
+                <option value="gp_lt_neg80">CR毛利 &lt; -(BE商品成本×80%)（深度亏损备选）</option>
               </select>
             </label>
             <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-3 py-2 cursor-pointer">
@@ -538,6 +548,7 @@
       <!-- Liquidation KPIs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="liq-kpi-grid"></div>
       <div id="liq-diag-bar" class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1"></div>
+      <div id="liq-insight" class="rounded-xl bg-gradient-to-r from-amber-50 to-white border border-amber-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
 
       <!-- Liquidation Chart + Table -->
       <div class="card p-4">
@@ -647,6 +658,107 @@
       </div>
     </div>
 
+    <!-- ==================== TAB 6: EXECUTIVE REPORT & JAN PLAN ==================== -->
+    <div id="view-report" class="tab-view hidden space-y-5">
+      <!-- Top Executive Banner -->
+      <div class="card p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white border-0">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-blue-500/30 text-blue-200 text-[11px] font-bold">领导汇报专版</span>
+              <span class="text-xs text-slate-300" id="rpt-period-label">统计周期：2026-12-01 ~ 2026-12-27（27天实绩 + 31天推算）</span>
+            </div>
+            <h2 class="text-xl font-extrabold tracking-tight">OZON 汽配组 12 月销售复盘与 2027 年 1 月经营规划</h2>
+            <p class="text-xs text-slate-300 max-w-3xl">以下数据与结论全部基于真实上传表格（卖出记录、OZON账号每日明细及已导入销库清理池）实时测算生成，可直接用于周/月会汇报。</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-copy-report" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> 复制汇报摘要
+            </button>
+            <button id="btn-print-report" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> 打印 / 存PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Executive 4-Card Snapshot -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="rpt-kpis"></div>
+
+      <!-- 4-Part Deep Analysis Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="rpt-analysis-grid"></div>
+
+      <!-- Jan 2027 Target Simulator & Team Breakdown -->
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-slate-50/70">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">2027 年 1 月经营目标拆解（可调增速参数实时测算）</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">基准值 = 12月实际日均 × 31天收官预测；调整右侧目标参数自动刷新各组员 1 月任务</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="flex items-center gap-1.5">
+              <span class="text-slate-600 font-medium">GMV 目标增速</span>
+              <input id="jan-gmv-growth" type="number" step="1" min="-50" max="200" value="10" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs text-center font-bold tabular-nums bg-white" />
+              <span class="text-slate-500">%</span>
+            </label>
+            <label class="flex items-center gap-1.5">
+              <span class="text-slate-600 font-medium">目标退款率</span>
+              <input id="jan-refund-target" type="number" step="0.5" min="1" max="30" value="7.0" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs text-center font-bold tabular-nums bg-white" />
+              <span class="text-slate-500">%</span>
+            </label>
+            <label class="flex items-center gap-1.5">
+              <span class="text-slate-600 font-medium">目标新登占比</span>
+              <input id="jan-new-target" type="number" step="0.5" min="1" max="50" value="8.0" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs text-center font-bold tabular-nums bg-white" />
+              <span class="text-slate-500">%</span>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-left">管理销售</th>
+                <th class="text-right">12月实绩GMV</th>
+                <th class="text-right">12月31天预估GMV</th>
+                <th class="text-right bg-blue-50/50">1月GMV目标</th>
+                <th class="text-right">12月毛利率</th>
+                <th class="text-right bg-blue-50/50">1月目标毛利率</th>
+                <th class="text-right">12月退款率</th>
+                <th class="text-right bg-emerald-50/50">1月目标退款率</th>
+                <th class="text-right">12月新登占比</th>
+                <th class="text-right bg-indigo-50/50">1月新登GMV目标</th>
+                <th class="text-left">1月核心改进动作（数据驱动）</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-jan-plan"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Jan 2027 Weekly Roadmap -->
+      <div class="card p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">2027 年 1 月四周推进节奏（W1 – W4）</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1">
+            <div class="font-bold text-blue-900">W1（1.1 – 1.7）复盘与止损</div>
+            <p class="text-slate-700 leading-relaxed">完成 12 月最终结算与销库池清理核算；优先排查杨倍娟高退款 SKU（&gt;16%）及陈镇低毛利链接，建立 1 月禁亏红线。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
+            <div class="font-bold text-emerald-900">W2（1.8 – 1.14）新登提质放量</div>
+            <p class="text-slate-700 leading-relaxed">推动钟文清复盘新登定价与 A/A+ 高星级占比（12月仅 1.7%）；复制钟炜林新登打法，全员完成 12–1 月窗口新登动销爬坡。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
+            <div class="font-bold text-amber-900">W3（1.15 – 1.21）推广与成本优化</div>
+            <p class="text-slate-700 leading-relaxed">核算线上宣传推广费 ROI（重点复盘钟炜林 1.96% 费比）；对陈镇高毛利新登 SKU 小额测投拉动自然流，压降无效低价单。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-1">
+            <div class="font-bold text-indigo-900">W4（1.22 – 1.31）收官与春节衔接</div>
+            <p class="text-slate-700 leading-relaxed">冲刺 1 月目标 GMV 与净利，完成老品补货与春节前后发货时效管控，输出 1 月复盘报告并衔接 2 月规划。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== TAB 5: IMPORT & MAINTENANCE ==================== -->
     <div id="view-import" class="tab-view hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -732,7 +844,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong>v1.5</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong>v2.0</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -746,6 +858,33 @@
       </div>
     </div>
   </main>
+
+  <!-- Version & Update Check Modal -->
+  <div id="update-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
+          <h3 class="text-sm font-bold">版本与更新检测</h3>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.0</span>
+        </div>
+        <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs text-slate-700">
+        <div id="update-status-box" class="rounded-xl p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900"></div>
+        <div class="space-y-2">
+          <div class="font-bold text-slate-900">最近更新记录（Changelog）</div>
+          <ul class="space-y-2 border-l-2 border-slate-200 pl-3" id="update-changelog-list"></ul>
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+          <span>每次更新代码并递增版本号后，右上角会自动亮红点提示。</span>
+          <button id="btn-mark-ver-seen" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">我知道了（消除红点）</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
@@ -789,7 +928,19 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
+      const APP_VERSION = 'v2.0';
+      const APP_BUILD_DATE = '2026-12-28';
+      const APP_CHANGELOG = [
+        { ver: 'v2.0', date: '2026-12-28', notes: '锁定销库加回公式 (BE商品成本×80%+CR毛利)>0；新增版本号旁「检查更新」与自动红点提示；上线领导汇报专版（分模块实时分析 + 2027年1月目标拆解与推进节奏）。' },
+        { ver: 'v1.5', date: '2026-12-28', notes: '销库 80% 亏损阈值基准从 BI 单件成本价切换为 BE 商品成本（¥）。' },
+        { ver: 'v1.4', date: '2026-12-28', notes: '精简新登过程诊断矩阵冗余说明与右侧 2 列促销字段。' },
+        { ver: 'v1.3', date: '2026-12-28', notes: '修复大 Excel XML 属性顺序/UTF-16 编码解析，新增匹配诊断条。' },
+        { ver: 'v1.2', date: '2026-12-28', notes: '接入 OZON账号每日明细 5 项费用与净利/净利率双口径切换。' },
+        { ver: 'v1.1', date: '2026-12-28', notes: '升级 Web Worker 流式按需解压引擎，15万+ SKU 秒级导入不白屏。' },
+        { ver: 'v1.0', date: '2026-12-28', notes: '上线 Lotmi-汽配组销售数据分析初始完整版本。' }
+      ];
       const STORAGE_KEYS = {
+        seenVersion: 'lotmi_autoparts_seen_version',
         manualRefunds: 'lotmi_autoparts_manual_refunds_v1',
         liqSkus: 'lotmi_autoparts_liq_skus_v1',
         liqMeta: 'lotmi_autoparts_liq_meta_v1'
@@ -832,7 +983,8 @@
         dailyCosts: [],
         dailyMeta: { sourceFile: rawDailyEmbedded.sourceFile, totalRows: rawDailyEmbedded.totalRows },
         netMode: 'deduct5', // 'deduct5' | 'daily_base'
-        liqRule: 'gp_lt_neg80', // 'gp_lt_neg80' | 'loss_lt_80'
+        liqRule: 'loss_lt_80', // default: (BE*0.8 + CR_GP) > 0 && CR_GP < 0
+        janParams: { gmvGrowth: 10, refundTarget: 7.0, newShareTarget: 8.0 },
         dataVersion: 1,
         dailyVersion: 1,
         liqVersion: 0,
@@ -1085,7 +1237,7 @@
         // Rule 1 (default): gp < -(costBi * 0.8)  (亏损超过成本价80% -> 加回至0)
         // Rule 2 (alt):     -(costBi * 0.8) < gp < 0  (亏损金额小于成本价80% -> 加回至0)
         const overLoss = state.liqRule === 'loss_lt_80'
-          ? (r.gp < 0 && Math.abs(r.gp) < r.costBi * 0.8)
+          ? (r.gp < 0 && (r.costBi * 0.8 + r.gp) > 0)
           : (r.gp < threshold);
         const triggered = inPool && overLoss;
         const addBack = triggered ? -r.gp : 0;
@@ -1587,6 +1739,22 @@
           }
         });
 
+        // Dynamic Overview Executive Insight
+        const daysCnt = Math.max(1, agg.dailyRows.length);
+        const dailyAvgGmv = t.gmv / daysCnt;
+        const proj31Gmv = dailyAvgGmv * 31;
+        const topRep = [...agg.repRows].sort((a, b) => b.gmv - a.gmv)[0];
+        const topRefRep = [...agg.repRows].sort((a, b) => (b.gmv ? b.dRefund / b.gmv : 0) - (a.gmv ? a.dRefund / a.gmv : 0))[0];
+        const refundRate = t.gmv ? t.dRefund / t.gmv : 0;
+        const cost5Share = t.dCost5 ? t.dRefund / t.dCost5 : 0;
+        document.getElementById('overview-insight').innerHTML =
+          `<div class="flex flex-wrap items-start gap-x-2 gap-y-1">
+            <span class="font-bold text-blue-900">📌 核心经营结论（${daysCnt}天实绩）：</span>
+            <span>当前 GMV <strong>${fmtMoney(t.gmv)}</strong>（日均 <strong>${fmtMoney(dailyAvgGmv)}</strong>，按此节奏 31 天预估收官 <strong>${fmtMoney(proj31Gmv)}</strong>），剔除销库前毛利率 <strong>${fmtPct(t.marginPre)}</strong>、剔除后 <strong>${fmtPct(t.marginPost)}</strong>。</span>
+            ${topRep ? `<span>主力贡献为 <strong>${topRep.rep}</strong>（占 GMV <strong>${fmtPct(t.gmv ? topRep.gmv / t.gmv : 0, 1)}</strong>）。</span>` : ''}
+            <span>五项费用合计 <strong>${fmtMoney(t.dCost5)}</strong>，其中 <strong>明细退款占比高达 ${fmtPct(cost5Share, 1)}</strong>（整体退款率 <strong>${fmtPct(refundRate)}</strong>${topRefRep && topRefRep.gmv ? `，<strong>${topRefRep.rep}</strong> 最高达 <strong>${fmtPct(topRefRep.dRefund / topRefRep.gmv, 1)}</strong>` : ''}），是当前净利最大拖累项。</span>
+          </div>`;
+
         // Sort Rep Summary Table
         const { key, dir } = state.sortRep;
         const rows = [...agg.repRows].sort((a, b) => {
@@ -1854,6 +2022,20 @@
           }
         });
 
+        // Dynamic New Listing Insight
+        if (repNewRows.length) {
+          const bestNewGmv = repNewRows[0];
+          const bestNewMargin = [...repNewRows].sort((a, b) => (b.gmv ? b.gp / b.gmv : 0) - (a.gmv ? a.gp / a.gmv : 0))[0];
+          const worstNewMargin = [...repNewRows].sort((a, b) => (a.gmv ? a.gp / a.gmv : 0) - (b.gmv ? b.gp / b.gmv : 0))[0];
+          const bestQuality = [...repNewRows].sort((a, b) => (b.aPlusA / b.orders) - (a.aPlusA / a.orders))[0];
+          document.getElementById('newlisting-insight').innerHTML =
+            `<span class="font-bold text-indigo-900">📌 新登过程结论：</span>
+             <span><strong>${bestNewGmv.rep}</strong> 为新登主引擎（GMV <strong>${fmtMoney(bestNewGmv.gmv)}</strong>，占新登总盘 <strong>${fmtPct(t.newGmv ? bestNewGmv.gmv / t.newGmv : 0, 1)}</strong>），A/A+ 高星级占比 <strong>${fmtPct(bestQuality.aPlusA / bestQuality.orders, 1)}</strong>（${bestQuality.rep} 最高）；` +
+            `毛利质量上，<strong>${bestNewMargin.rep}</strong> 最高（<strong>${fmtPct(bestNewMargin.gp / bestNewMargin.gmv, 1)}</strong>），<strong>${worstNewMargin.rep}</strong> 偏低（<strong>${fmtPct(worstNewMargin.gp / worstNewMargin.gmv, 1)}</strong>），建议重点复盘低星级占比与定价折让策略。</span>`;
+        } else {
+          document.getElementById('newlisting-insight').innerHTML = '<span class="font-bold text-indigo-900">📌 新登过程结论：</span>当前筛选范围内暂无新登出单记录。';
+        }
+
         // New SKU Detail Table (aggregated by SKU)
         renderNewSkuTable(recs);
       }
@@ -1924,7 +2106,7 @@
         const liqKpis = [
           { label: '销库清理池 SKU 总数', value: fmtNum(state.liqSet.size), sub: hasLiq ? (state.liqMeta.source || '已导入') : '待导入表二或粘贴 SKU', accent: '#f59e0b' },
           { label: '命中表一订单 / SKU', value: `${fmtNum(agg.liqMatchedRows.length)} / ${fmtNum(matchedSkus)}`, sub: `全量潜在超亏订单：${fmtNum(agg.potentialRows.length)} 笔`, accent: '#3b82f6' },
-          { label: '实际触发加回订单数', value: fmtNum(agg.liqTriggeredRows.length), sub: 'CR毛利 < -(BE商品成本 × 80%)', accent: '#ef4444' },
+          { label: '实际触发加回订单数', value: fmtNum(agg.liqTriggeredRows.length), sub: state.liqRule === 'loss_lt_80' ? '(BE×80%+CR毛利)>0 且亏损' : 'CR毛利 < -(BE×80%)', accent: '#ef4444' },
           { label: '累计加回毛利润', value: fmtMoney(t.addBack, true), sub: '加回至 ¥0，保留 GMV', accent: '#10b981' },
           { label: '毛利率提升（剔除后-前）', value: `${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp`, sub: `${fmtPct(t.marginPre)} → ${fmtPct(t.marginPost)}`, accent: '#059669' }
         ];
@@ -1939,7 +2121,7 @@
         // Diagnostic verification bar (exact sheet/col + sample SKUs + negative count)
         const sampleSkus = [...state.liqSet].slice(0, 4).join('、') || '无';
         const matchedNegCnt = agg.liqMatchedRows.filter(r => r.gp < 0).length;
-        const ruleText = state.liqRule === 'loss_lt_80' ? '0 < |CR毛利| < BE商品成本×80%' : 'CR毛利 < -(BE商品成本×80%)';
+        const ruleText = state.liqRule === 'loss_lt_80' ? '(BE商品成本×80%)+CR毛利 > 0 且 CR毛利 < 0' : 'CR毛利 < -(BE商品成本×80%)';
         document.getElementById('liq-diag-bar').innerHTML = hasLiq
           ? `<span class="font-bold text-slate-800">匹配诊断：</span>
              <span>来源：<strong class="text-slate-800">${state.liqMeta.source || '已导入'}</strong></span>
@@ -1970,6 +2152,13 @@
             }
           }
         });
+
+        // Dynamic Liquidation Insight
+        const topNegPot = agg.potentialRows.reduce((m, r) => { m[r.rep] = (m[r.rep] || 0) + 1; return m; }, {});
+        const topNegRep = Object.entries(topNegPot).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById('liq-insight').innerHTML = hasLiq
+          ? `<span class="font-bold text-amber-900">📌 销库核算结论：</span>当前按 <code>${ruleText}</code> 核算，命中销库池 <strong>${fmtNum(agg.liqMatchedRows.length)}</strong> 笔，实际触发加回 <strong>${fmtNum(agg.liqTriggeredRows.length)}</strong> 笔，累计加回毛利 <strong>${fmtMoney(t.addBack, true)}</strong>，带动组内毛利率提升 <strong>${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp</strong>。`
+          : `<span class="font-bold text-amber-900">📌 销库待核结论：</span>尚未导入销库清理池；全表满足 <code>${ruleText}</code> 的负毛利订单共 <strong>${fmtNum(agg.potentialRows.length)}</strong> 笔${topNegRep ? `（<strong>${topNegRep[0]}</strong> 占比最高，${fmtNum(topNegRep[1])} 笔）` : ''}。导入后系统将仅对匹配「销库清理池」SKU 的订单执行加回至 ¥0。`;
 
         // Table
         let rows = state.previewPotential ? agg.potentialRows : agg.liqTriggeredRows;
@@ -2097,6 +2286,193 @@
         `).join('');
       }
 
+      // ==================== TAB 6: EXECUTIVE REPORT & JAN 2027 PLAN ====================
+      function getRepActionText(r, avgMargin) {
+        const refRate = r.gmv ? r.dRefund / r.gmv : 0;
+        const promoRate = r.gmv ? r.dPromo / r.gmv : 0;
+        const tips = [];
+        if (refRate >= 0.12) tips.push(`重点压降退款率(${fmtPct(refRate, 1)})，排查Top退款SKU`);
+        if (r.newShare < 0.03) tips.push(`补强新登基数(现${fmtPct(r.newShare, 1)})`);
+        if (r.newGmv > 0 && r.newMargin < 0.10) tips.push(`提升新登毛利(${fmtPct(r.newMargin, 1)})与A/A+星级占比`);
+        if (r.marginPost < avgMargin - 0.025) tips.push(`修复整体毛利率(${fmtPct(r.marginPost, 1)})，控低价负毛利单`);
+        if (promoRate >= 0.015) tips.push(`复盘线上推广费ROI(${fmtPct(promoRate, 1)})`);
+        if (r.liqHitOrders >= 100 || (!state.liqSet.size && r.orders > 4000)) tips.push('严控负毛利订单与老品销库节奏');
+        if (!tips.length) tips.push('保持优势，稳步扩大动销SKU与高星级刊登');
+        return tips.join('；');
+      }
+
+      function renderReport(agg) {
+        const t = agg.totals;
+        const daysCnt = Math.max(1, agg.dailyRows.length);
+        const minDay = agg.dailyRows[0]?.day || '2026-12-01';
+        const maxDay = agg.dailyRows[agg.dailyRows.length - 1]?.day || '2026-12-27';
+        const proj31Gmv = (t.gmv / daysCnt) * 31;
+        const proj31Gp = (t.gpPost / daysCnt) * 31;
+        const gMul = 1 + (Number(state.janParams.gmvGrowth) || 0) / 100;
+        const janGmvTotal = proj31Gmv * gMul;
+        const janNewTargetPct = (Number(state.janParams.newShareTarget) || 8) / 100;
+        const janRefTargetPct = (Number(state.janParams.refundTarget) || 7) / 100;
+
+        document.getElementById('rpt-period-label').textContent = `统计周期：${minDay} ~ ${maxDay}（${daysCnt}天实绩 + 31天推算）`;
+
+        const kpis = [
+          { label: '12月已实现 GMV / 预估收官', value: fmtMoney(t.gmv), sub: `日均 ${fmtMoney(t.gmv / daysCnt)} · 31天预估 ${fmtMoney(proj31Gmv)}`, accent: '#2563eb' },
+          { label: '剔除销库后毛利 / 预估收官', value: fmtMoney(t.gpPost), sub: `毛利率 ${fmtPct(t.marginPost)} · 31天预估 ${fmtMoney(proj31Gp)}`, accent: '#10b981' },
+          { label: '12月最终净利 / 净利率', value: fmtMoney(t.netProfit), sub: `净利率 ${fmtPct(t.netMargin)}（${state.netMode === 'daily_base' ? '防重复扣费口径' : '扣5项费用口径'}）`, accent: '#0ea5e9' },
+          { label: '2027年1月 GMV 目标测算', value: fmtMoney(janGmvTotal), sub: `较12月预估 ${state.janParams.gmvGrowth >= 0 ? '+' : ''}${state.janParams.gmvGrowth}% · 新登目标 ${fmtMoney(janGmvTotal * janNewTargetPct)}`, accent: '#6366f1' }
+        ];
+        document.getElementById('rpt-kpis').innerHTML = kpis.map(k => `
+          <div class="card kpi-card p-4" style="--accent:${k.accent}">
+            <div class="text-[11px] font-semibold text-slate-500">${k.label}</div>
+            <div class="text-xl font-extrabold text-slate-900 tabular-nums mt-1.5">${k.value}</div>
+            <div class="text-[11px] text-slate-500 mt-1">${k.sub}</div>
+          </div>
+        `).join('');
+
+        // 4 analysis blocks
+        const sortedByGmv = [...agg.repRows].sort((a, b) => b.gmv - a.gmv);
+        const sortedByMargin = [...agg.repRows].sort((a, b) => b.marginPost - a.marginPost);
+        const sortedByRef = [...agg.repRows].sort((a, b) => (b.gmv ? b.dRefund / b.gmv : 0) - (a.gmv ? a.dRefund / a.gmv : 0));
+        const blocks = [
+          {
+            title: '一、销售规模与业绩结构',
+            badge: 'GMV盘面', color: 'bg-blue-100 text-blue-700',
+            body: `全组 <strong>${new Set(agg.accRows.map(a => a.acc)).size}</strong> 个店铺共成交 <strong>${fmtNum(t.orders)}</strong> 笔（<strong>${fmtNum(t.skus)}</strong> 个 SKU），日均 GMV <strong>${fmtMoney(t.gmv / daysCnt)}</strong>。` +
+              (sortedByGmv.length ? ` <strong>${sortedByGmv[0].rep}</strong> 为第一主力（${fmtMoney(sortedByGmv[0].gmv)}，占比 ${fmtPct(t.gmv ? sortedByGmv[0].gmv / t.gmv : 0, 1)}）；毛利率最高为 <strong>${sortedByMargin[0].rep}</strong>（${fmtPct(sortedByMargin[0].marginPost)}），最低为 <strong>${sortedByMargin[sortedByMargin.length - 1].rep}</strong>（${fmtPct(sortedByMargin[sortedByMargin.length - 1].marginPost)}）。` : '')
+          },
+          {
+            title: '二、退款与五项费用侵蚀分析',
+            badge: '净利核心', color: 'bg-rose-100 text-rose-700',
+            body: `OZON 每日明细五项费用合计 <strong>${fmtMoney(t.dCost5)}</strong>（占 GMV <strong>${fmtPct(t.gmv ? t.dCost5 / t.gmv : 0)}</strong>），其中 <strong>退款 ${fmtMoney(t.dRefund)}</strong> 占费用总盘 <strong>${fmtPct(t.dCost5 ? t.dRefund / t.dCost5 : 0, 1)}</strong>，整体退款率 <strong>${fmtPct(t.gmv ? t.dRefund / t.gmv : 0)}</strong>。` +
+              (sortedByRef.length && sortedByRef[0].gmv ? ` <strong>${sortedByRef[0].rep}</strong> 退款率最高（<strong>${fmtPct(sortedByRef[0].dRefund / sortedByRef[0].gmv, 1)}</strong>），1 月优先通过治理高退款 SKU 释放净利润空间。` : '')
+          },
+          {
+            title: '三、新登动销与过程差异',
+            badge: '增长引擎', color: 'bg-indigo-100 text-indigo-700',
+            body: `窗口期（${agg.newWin.prev} / ${agg.newWin.curr}）新登出单 GMV <strong>${fmtMoney(t.newGmv)}</strong>（占比 <strong>${fmtPct(t.newShare)}</strong>），新登毛利率 <strong>${fmtPct(t.newMargin)}</strong>，共 <strong>${fmtNum(t.newSkus)}</strong> 个新登 SKU 动销。1 月需在保持出单 SKU 量的同时，重点提高 A/A+ 高星级占比与定价毛利保护。`
+          },
+          {
+            title: '四、销库加回与核算状态',
+            badge: '风控核算', color: 'bg-amber-100 text-amber-700',
+            body: state.liqSet.size > 0
+              ? `已导入 <strong>${fmtNum(state.liqSet.size)}</strong> 个销库 SKU；按 <code>(BE商品成本×80%+CR毛利)&gt;0</code> 核算，命中 <strong>${fmtNum(agg.liqMatchedRows.length)}</strong> 笔，触发加回 <strong>${fmtNum(agg.liqTriggeredRows.length)}</strong> 笔，累计加回毛利 <strong>${fmtMoney(t.addBack, true)}</strong>。`
+              : `销库清理池尚未导入本机缓存；全表共有 <strong>${fmtNum(agg.potentialRows.length)}</strong> 笔负毛利订单满足 <code>(BE商品成本×80%+CR毛利)&gt;0</code>。请汇报前导入销库池完成最终精准锁定。`
+          }
+        ];
+        document.getElementById('rpt-analysis-grid').innerHTML = blocks.map(b => `
+          <div class="card p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">${b.title}</h3>
+              <span class="badge ${b.color}">${b.badge}</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">${b.body}</p>
+          </div>
+        `).join('');
+
+        // Jan 2027 Table
+        const tb = document.getElementById('tbody-jan-plan');
+        tb.innerHTML = sortedByGmv.map(r => {
+          const rProj = (r.gmv / daysCnt) * 31;
+          const rJanGmv = rProj * gMul;
+          const rRefRate = r.gmv ? r.dRefund / r.gmv : 0;
+          const rJanRefTarget = Math.min(rRefRate > 0 ? rRefRate : janRefTargetPct, janRefTargetPct);
+          const rJanMarginTarget = Math.max(r.marginPost + 0.015, 0.16);
+          const rJanNew = rJanGmv * janNewTargetPct;
+          const action = getRepActionText(r, t.marginPost);
+          return `
+            <tr>
+              <td class="font-bold">${r.rep}</td>
+              <td class="text-right tabular-nums">${fmtMoney(r.gmv)}</td>
+              <td class="text-right tabular-nums text-slate-600">${fmtMoney(rProj)}</td>
+              <td class="text-right tabular-nums bg-blue-50/40 font-bold text-blue-700">${fmtMoney(rJanGmv)}</td>
+              <td class="text-right tabular-nums">${fmtPct(r.marginPost, 1)}</td>
+              <td class="text-right tabular-nums bg-blue-50/40 font-semibold text-blue-700">${fmtPct(rJanMarginTarget, 1)}</td>
+              <td class="text-right tabular-nums ${rRefRate >= 0.12 ? 'text-rose-600 font-semibold' : ''}">${fmtPct(rRefRate, 1)}</td>
+              <td class="text-right tabular-nums bg-emerald-50/40 font-semibold text-emerald-700">≤ ${fmtPct(rJanRefTarget, 1)}</td>
+              <td class="text-right tabular-nums">${fmtPct(r.newShare, 1)}</td>
+              <td class="text-right tabular-nums bg-indigo-50/40 font-semibold text-indigo-700">${fmtMoney(rJanNew)}</td>
+              <td class="text-xs text-slate-700 max-w-xs whitespace-normal leading-snug">${action}</td>
+            </tr>
+          `;
+        }).join('') + `
+          <tr class="total-row">
+            <td>合计 / 均值</td>
+            <td class="text-right tabular-nums">${fmtMoney(t.gmv)}</td>
+            <td class="text-right tabular-nums">${fmtMoney(proj31Gmv)}</td>
+            <td class="text-right tabular-nums text-blue-700">${fmtMoney(janGmvTotal)}</td>
+            <td class="text-right tabular-nums">${fmtPct(t.marginPost, 1)}</td>
+            <td class="text-right tabular-nums text-blue-700">${fmtPct(Math.max(t.marginPost + 0.015, 0.17), 1)}</td>
+            <td class="text-right tabular-nums text-rose-700">${fmtPct(t.gmv ? t.dRefund / t.gmv : 0, 1)}</td>
+            <td class="text-right tabular-nums text-emerald-700">≤ ${fmtPct(janRefTargetPct, 1)}</td>
+            <td class="text-right tabular-nums">${fmtPct(t.newShare, 1)}</td>
+            <td class="text-right tabular-nums text-indigo-700">${fmtMoney(janGmvTotal * janNewTargetPct)}</td>
+            <td class="text-xs text-slate-600">全组聚焦降退款、稳毛利、拉新登质量</td>
+          </tr>
+        `;
+      }
+
+      function copyReportSummary() {
+        const agg = ensureAgg();
+        const t = agg.totals;
+        const daysCnt = Math.max(1, agg.dailyRows.length);
+        const proj31Gmv = (t.gmv / daysCnt) * 31;
+        const gMul = 1 + (Number(state.janParams.gmvGrowth) || 0) / 100;
+        const lines = [
+          `【OZON汽配组 12月销售汇报与2027年1月规划】（看板 ${APP_VERSION}）`,
+          `1. 大盘实绩（${daysCnt}天）：GMV ${fmtMoney(t.gmv)}（日均 ${fmtMoney(t.gmv / daysCnt)}，预估31天 ${fmtMoney(proj31Gmv)}），剔除前毛利 ${fmtMoney(t.gpPre)}（${fmtPct(t.marginPre)}），剔除后毛利 ${fmtMoney(t.gpPost)}（${fmtPct(t.marginPost)}），销库加回 ${fmtMoney(t.addBack, true)}。`,
+          `2. 费用与净利：五项费用合计 ${fmtMoney(t.dCost5)}（其中退款 ${fmtMoney(t.dRefund)}，退款率 ${fmtPct(t.gmv ? t.dRefund / t.gmv : 0)}），净利 ${fmtMoney(t.netProfit)}（净利率 ${fmtPct(t.netMargin)}）。`,
+          `3. 新登表现：窗口期 ${agg.newWin.prev}/${agg.newWin.curr}，新登GMV ${fmtMoney(t.newGmv)}（占比 ${fmtPct(t.newShare)}），新登毛利率 ${fmtPct(t.newMargin)}。`,
+          `4. 2027年1月目标：按 +${state.janParams.gmvGrowth}% 增速目标，GMV目标 ${fmtMoney(proj31Gmv * gMul)}，退款率压降至 ≤${state.janParams.refundTarget}%，新登占比目标 ${state.janParams.newShareTarget}%。`,
+          `5. 组员拆分：`
+        ];
+        [...agg.repRows].sort((a, b) => b.gmv - a.gmv).forEach(r => {
+          lines.push(`   - ${r.rep}：GMV ${fmtMoney(r.gmv)}｜毛利率 ${fmtPct(r.marginPost, 1)}｜退款率 ${fmtPct(r.gmv ? r.dRefund / r.gmv : 0, 1)}｜新登 ${fmtMoney(r.newGmv)}（${fmtPct(r.newShare, 1)}）`);
+        });
+        const text = lines.join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已复制汇报摘要文本', 'success')).catch(() => fallbackCopy(text));
+        } else { fallbackCopy(text); }
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('已复制汇报摘要文本', 'success'); } catch (_) { showToast('复制失败，请手动选中复制', 'warn'); }
+        ta.remove();
+      }
+
+      // ==================== CHECK UPDATE & RED DOT ====================
+      function checkVersionBadge() {
+        const seen = safeGetLS(STORAGE_KEYS.seenVersion, '');
+        const dot = document.getElementById('update-red-dot');
+        if (seen !== APP_VERSION) dot.classList.remove('hidden');
+        else dot.classList.add('hidden');
+      }
+      function openUpdateModal() {
+        const seen = safeGetLS(STORAGE_KEYS.seenVersion, '');
+        const isNew = seen !== APP_VERSION;
+        document.getElementById('modal-curr-ver').textContent = APP_VERSION;
+        const box = document.getElementById('update-status-box');
+        if (isNew) {
+          box.className = 'rounded-xl p-3.5 bg-rose-50 border border-rose-200 text-rose-900';
+          box.innerHTML = `<strong>发现新版本 ${APP_VERSION}</strong>（上次已读：${seen || '首次使用'}）· 更新日期 ${APP_BUILD_DATE}。查看下方变更记录后点击「我知道了」即可消除红点。`;
+        } else {
+          box.className = 'rounded-xl p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900';
+          box.innerHTML = `<strong>当前已是最新版本 ${APP_VERSION}</strong> · 构建日期 ${APP_BUILD_DATE}。后续替换新代码并递增版本号后，按钮右上角会自动亮起红点提示。`;
+        }
+        document.getElementById('update-changelog-list').innerHTML = APP_CHANGELOG.map((item, idx) => `
+          <li>
+            <div class="flex items-center gap-2">
+              <span class="font-bold ${idx === 0 ? 'text-blue-700' : 'text-slate-700'}">${item.ver}</span>
+              <span class="text-[10px] text-slate-400">${item.date}</span>
+              ${idx === 0 ? '<span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">当前</span>' : ''}
+            </div>
+            <p class="text-slate-600 mt-0.5 leading-snug">${item.notes}</p>
+          </li>
+        `).join('');
+        const modal = document.getElementById('update-modal');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+      }
+
       // ==================== MASTER RENDER (MEMOIZED) ====================
       let lastAgg = null;
       function getAggCacheKey() {
@@ -2121,6 +2497,7 @@
           else if (state.activeTab === 'newlisting') renderNewListing(agg);
           else if (state.activeTab === 'liquidation') renderLiquidation(agg);
           else if (state.activeTab === 'accounts') renderAccounts(agg);
+          else if (state.activeTab === 'report') renderReport(agg);
         });
       }
 
@@ -2867,6 +3244,36 @@
       }
 
       function initEvents() {
+        // Version Update Modal
+        document.getElementById('btn-check-update').addEventListener('click', openUpdateModal);
+        document.getElementById('btn-close-update-modal').addEventListener('click', () => {
+          const m = document.getElementById('update-modal');
+          m.classList.add('hidden'); m.classList.remove('flex');
+        });
+        document.getElementById('btn-mark-ver-seen').addEventListener('click', () => {
+          safeSetLS(STORAGE_KEYS.seenVersion, APP_VERSION);
+          checkVersionBadge();
+          const m = document.getElementById('update-modal');
+          m.classList.add('hidden'); m.classList.remove('flex');
+          showToast(`已确认当前版本 ${APP_VERSION}`, 'success');
+        });
+
+        // Jan 2027 Plan controls
+        document.getElementById('jan-gmv-growth').addEventListener('input', e => {
+          state.janParams.gmvGrowth = parseFloat(e.target.value) || 0;
+          if (state.activeTab === 'report' && lastAgg) renderReport(lastAgg);
+        });
+        document.getElementById('jan-refund-target').addEventListener('input', e => {
+          state.janParams.refundTarget = parseFloat(e.target.value) || 0;
+          if (state.activeTab === 'report' && lastAgg) renderReport(lastAgg);
+        });
+        document.getElementById('jan-new-target').addEventListener('input', e => {
+          state.janParams.newShareTarget = parseFloat(e.target.value) || 0;
+          if (state.activeTab === 'report' && lastAgg) renderReport(lastAgg);
+        });
+        document.getElementById('btn-copy-report').addEventListener('click', copyReportSummary);
+        document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+
         // Tabs
         document.querySelectorAll('#nav-tabs .tab-btn').forEach(btn => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -3050,6 +3457,7 @@
         initEvents();
         renderAll(true);
         if (window.lucide) lucide.createIcons();
+        checkVersionBadge();
         loadSavedState();
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
