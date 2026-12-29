@@ -437,15 +437,34 @@
           </table>
         </div>
         <div class="p-4 border-t border-slate-200 bg-slate-50/40 space-y-3">
-          <div id="jan-plan-insight" class="rounded-xl bg-white border border-slate-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
+            <div id="jan-plan-insight" class="lg:col-span-2 rounded-xl bg-white border border-slate-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-4 py-3 text-xs text-slate-700 flex flex-col justify-between gap-2">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-1.5 font-bold text-amber-900">
+                  <i data-lucide="percent" class="w-3.5 h-3.5 text-amber-600"></i>
+                  折让率口径说明（调价管控重点）
+                </div>
+                <div class="p-2 rounded-lg bg-white/90 border border-amber-100 space-y-0.5">
+                  <div class="font-semibold text-slate-800">① 折前折扣率 = <span class="font-mono text-[11px] text-amber-800">(折前价 − 售价) ÷ 折前价</span></div>
+                  <div class="text-[11px] text-slate-500 leading-snug">衡量日常售价相对划线价的折扣空间。</div>
+                </div>
+                <div class="p-2 rounded-lg bg-white/90 border border-amber-100 space-y-0.5">
+                  <div class="font-semibold text-slate-800">② 促销折让率 = <span class="font-mono text-[11px] text-rose-700">(售价 − 促销最低价) ÷ 售价</span></div>
+                  <div class="text-[11px] text-slate-500 leading-snug">衡量进活动后额外让利幅度。<strong>俄罗斯增税 22% 下若折让率过高，会直接吞噬 12/21 调价（+50%）的毛利安全垫</strong>，需设上限管控。</div>
+                </div>
+              </div>
+              <div id="jan-discount-compare" class="text-[11px] text-amber-900 font-medium pt-1.5 border-t border-amber-200/70"></div>
+            </div>
+          </div>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div class="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1">
               <div class="font-bold text-blue-900">W1（1.1 – 1.7）复盘与止损</div>
-              <div class="editable-note text-slate-700 leading-relaxed" contenteditable="true" data-note-key="jan_w1">完成 12 月最终结算与销库池清理核算；优先排查高退款 SKU（&gt;16%）及低毛利链接，建立 1 月禁亏红线。</div>
+              <div class="editable-note text-slate-700 leading-relaxed" contenteditable="true" data-note-key="jan_w1">复盘 12/21 调价（约+50%）在 12/30 前达标率及俄罗斯增税 22% 成本覆盖情况；排查高退款 SKU（&gt;16%）与高折让率链接，守住 1 月禁亏红线。</div>
             </div>
             <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1">
               <div class="font-bold text-emerald-900">W2（1.8 – 1.14）新登提质放量</div>
-              <div class="editable-note text-slate-700 leading-relaxed" contenteditable="true" data-note-key="jan_w2">复盘新登定价与 A/A+ 高星级占比；复制高动销新登打法，全员完成 12–1 月窗口新登动销爬坡。</div>
+              <div class="editable-note text-slate-700 leading-relaxed" contenteditable="true" data-note-key="jan_w2">按增税 22% 后的新成本与折让上限统一新登定价，提升 A/A+ 高星级占比；复制高动销新登打法，推动 12–1 月窗口新登爬坡。</div>
             </div>
             <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
               <div class="font-bold text-amber-900">W3（1.15 – 1.21）推广与成本优化</div>
@@ -923,6 +942,7 @@
       const APP_CHANGELOG = [
         { ver: 'v2.1', date: '2026-12-28', notes: '取消独立汇报页，将各模块分析与2027年1月规划整合进主看板；所有分析文字均支持点击直接编辑并自动保存。' },
         { ver: 'v2.2', date: '2026-12-28', notes: '彻底修复 11 月等 GBK/GB18030 编码 CSV 及全角「￥」列名导入失败；升级「检查更新」支持实时远程轮询检测（无需强刷即可亮红点并一键更新）与自定义 version.json 地址；优化销库按钮单行排版。' },
+        { ver: 'v2.1', date: '2026-12-28', notes: '收紧新登判定逻辑：必须同时满足「产品开发时间 ∈ 当月及上一个月」且「付款时间 = 当月」才计入新登，避免跨月合并表误计。' },
         { ver: 'v2.0', date: '2026-12-28', notes: '锁定销库加回公式 (BE商品成本×80%+CR毛利)>0；新增版本号旁「检查更新」与自动红点提示。' },
         { ver: 'v1.5', date: '2026-12-28', notes: '销库 80% 亏损阈值基准从 BI 单件成本价切换为 BE 商品成本（¥）。' },
         { ver: 'v1.4', date: '2026-12-28', notes: '精简新登过程诊断矩阵冗余说明与右侧 2 列促销字段。' },
@@ -1296,7 +1316,8 @@
 
         for (const r of filtered) {
           const liq = evalLiquidation(r);
-          const isNew = newWin.set.has(r.devYm);
+          const payYm = r.payDay ? r.payDay.slice(0, 7) : '';
+          const isNew = payYm === newWin.curr && newWin.set.has(r.devYm);
 
           totalOrders++;
           totalQty += r.qty;
@@ -2397,8 +2418,39 @@
           });
         });
 
-        const janAuto = `以 12 月日均推算 31 天收官 <strong>${fmtMoney(proj31Gmv)}</strong> 为基数，按 <strong>${state.janParams.gmvGrowth >= 0 ? '+' : ''}${state.janParams.gmvGrowth}%</strong> 测算，2027 年 1 月总 GMV 目标为 <strong>${fmtMoney(janGmvTotal)}</strong>；新登占比目标 <strong>${state.janParams.newShareTarget}%</strong>（对应 <strong>${fmtMoney(janGmvTotal * janNewTargetPct)}</strong>），退款率压降至 <strong>≤${state.janParams.refundTarget}%</strong>。`;
-        renderEditableNote('jan-plan-insight', 'jan_plan_main', '📌 2027年1月规划摘要', janAuto, 'text-slate-900');
+        const preDec21 = state.records.filter(r => r.payDay && r.payDay < '2026-12-21');
+        const postDec21 = state.records.filter(r => r.payDay && r.payDay >= '2026-12-21');
+        function calcPriceShift(arr) {
+          let gmv = 0, gp = 0, pSum = 0, oSum = 0, sForO = 0, sForPr = 0, prSum = 0;
+          const ds = new Set();
+          for (const r of arr) {
+            gmv += r.gmv; gp += r.gp; pSum += r.saleP;
+            if (r.payDay) ds.add(r.payDay);
+            if (r.origP > 0 && r.saleP > 0) { oSum += r.origP; sForO += r.saleP; }
+            if (r.saleP > 0 && r.promoP > 0) { sForPr += r.saleP; prSum += r.promoP; }
+          }
+          const d = Math.max(1, ds.size);
+          return {
+            days: ds.size, dailyGmv: gmv / d, margin: gmv ? gp / gmv : 0,
+            avgPrice: arr.length ? pSum / arr.length : 0,
+            disc: oSum > 0 ? 1 - sForO / oSum : 0,
+            promo: sForPr > 0 ? 1 - prSum / sForPr : 0
+          };
+        }
+        const stPre = calcPriceShift(preDec21);
+        const stPost = calcPriceShift(postDec21);
+        const cmpEl = document.getElementById('jan-discount-compare');
+        if (cmpEl) {
+          cmpEl.innerHTML = postDec21.length
+            ? `12/21调价实测：促销折让率 <strong>${fmtPct(stPre.promo, 1)} → ${fmtPct(stPost.promo, 1)}</strong>｜折前折扣率 <strong>${fmtPct(stPre.disc, 1)} → ${fmtPct(stPost.disc, 1)}</strong>`
+            : `调价基准：12/21 起涨幅约 +50% · 12/30 前达标`;
+        }
+        const shiftText = postDec21.length
+          ? ` 对比实测：调价前（12/1–12/20）均价 <strong>${fmtMoney(stPre.avgPrice)}</strong>、毛利率 <strong>${fmtPct(stPre.margin)}</strong>、日均 GMV <strong>${fmtMoney(stPre.dailyGmv)}</strong>；调价后（12/21 起 ${stPost.days} 天）均价升至 <strong>${fmtMoney(stPost.avgPrice)}</strong>（+${stPre.avgPrice ? ((stPost.avgPrice / stPre.avgPrice - 1) * 100).toFixed(1) : '0.0'}%）、毛利率升至 <strong>${fmtPct(stPost.margin)}</strong>（+${((stPost.margin - stPre.margin) * 100).toFixed(2)} pp）、促销折让率收窄至 <strong>${fmtPct(stPost.promo, 1)}</strong>，日均 GMV 短期回调至 <strong>${fmtMoney(stPost.dailyGmv)}</strong>。`
+          : '';
+        const janAuto = `<strong>【俄罗斯增税 22% 应对】</strong>当前俄罗斯增税 22% 带来成本上升压力，汽配组已自 <strong>12 月 21 日起实行调价，涨幅约 50%</strong>，要求 <strong>12 月 30 日前全部商品达标</strong>，提前锁定 2027 年 1 月毛利安全垫。` + shiftText +
+          ` <br /><strong>【1月目标测算】</strong>以 12 月日均推算 31 天收官 <strong>${fmtMoney(proj31Gmv)}</strong> 为基数，按 <strong>${state.janParams.gmvGrowth >= 0 ? '+' : ''}${state.janParams.gmvGrowth}%</strong> 测算，2027 年 1 月总 GMV 目标 <strong>${fmtMoney(janGmvTotal)}</strong>；新登占比目标 <strong>${state.janParams.newShareTarget}%</strong>（对应 <strong>${fmtMoney(janGmvTotal * janNewTargetPct)}</strong>），退款率压降至 <strong>≤${state.janParams.refundTarget}%</strong>，同时严控活动折让率防止自动促销回吐调价利润。`;
+        renderEditableNote('jan-plan-insight', 'jan_plan_main', '📌 2027年1月规划摘要（增税22% · 调价约+50% · 30日前达标）', janAuto, 'text-slate-900');
 
         // Restore weekly editable boxes if saved
         document.querySelectorAll('[data-note-key^="jan_w"]').forEach(el => {
