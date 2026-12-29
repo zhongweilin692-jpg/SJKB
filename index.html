@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v2.5</title>
+  <title>Lotmi-汽配组销售数据分析 v2.6</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -159,6 +159,39 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .editable-title {
+      cursor: text;
+      border-radius: 6px;
+      padding: 1px 4px;
+      margin: -1px -4px;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .editable-title:hover {
+      background-color: rgba(37, 99, 235, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.35);
+    }
+    .editable-title:hover::after {
+      content: ' ✎';
+      font-size: 0.78em;
+      color: #2563eb;
+      font-weight: 500;
+    }
+    .editable-title:focus {
+      outline: none;
+      background-color: #eff6ff;
+      box-shadow: 0 0 0 2px #3b82f6;
+      color: #0f172a;
+    }
+    header .editable-title:hover {
+      background-color: rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.5);
+    }
+    header .editable-title:hover::after { color: #93c5fd; }
+    header .editable-title:focus {
+      background-color: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+    }
+    .editable-title:focus::after { content: ''; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -173,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v2.5</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v2.6</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -786,15 +819,39 @@
       <div id="liq-diag-bar" class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1"></div>
       <div id="liq-insight" class="rounded-xl bg-gradient-to-r from-amber-50 to-white border border-amber-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
 
-      <!-- Liquidation Chart + Table -->
-      <div class="card p-4">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-bold text-slate-900">各组员销库加回利润 & 毛利率变化（pp）</h3>
-            <p class="text-[11px] text-slate-500">导入销库清理池后自动展示各组员实际加回金额</p>
+      <!-- Liquidation Rep Output Share & Coverage -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">各组员销库产出占比（%）& 销库覆盖率（%）</h3>
+              <p class="text-[11px] text-slate-500">产出占比 = 销库GMV ÷ 该组员总GMV；覆盖率 = 命中SKU ÷ 销库池总数</p>
+            </div>
+          </div>
+          <div class="relative h-64"><canvas id="chart-liq-rep"></canvas></div>
+        </div>
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200">
+            <h3 class="text-sm font-bold text-slate-900">各组员销库产出与覆盖汇总</h3>
+            <p class="text-[11px] text-slate-500">聚焦动销覆盖与销售贡献占比</p>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="text-left">管理销售</th>
+                  <th class="text-right">命中SKU</th>
+                  <th class="text-right">销库覆盖率</th>
+                  <th class="text-right">销库订单</th>
+                  <th class="text-right">销库GMV（¥）</th>
+                  <th class="text-right bg-blue-50/50">销库产出占比</th>
+                  <th class="text-right">毛利率变化</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-liq-rep-summary"></tbody>
+            </table>
           </div>
         </div>
-        <div class="relative h-64"><canvas id="chart-liq-rep"></canvas></div>
       </div>
 
       <div class="card overflow-hidden">
@@ -818,7 +875,6 @@
                 <th class="text-right">BE商品成本</th>
                 <th class="text-right">亏损阈值(-80%)</th>
                 <th class="text-right">原始CR毛利</th>
-                <th class="text-right">加回金额</th>
                 <th class="text-right">调整后毛利</th>
               </tr>
             </thead>
@@ -1002,7 +1058,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong>v2.5</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong>v2.6</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -1024,7 +1080,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.5</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.6</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1100,10 +1156,11 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v2.5';
+      const APP_VERSION = 'v2.6';
       const APP_BUILD_DATE = '2026-12-29';
       const APP_CHANGELOG = [
-        { ver: 'v2.5', date: '2026-12-29', notes: '移除新登过程分析页「4. 活动促销 折前折扣深度 vs 促销最低价折让率」卡片（星级结构图自适应全宽）；全部标题与副标题改为支持点击直接编辑并自动保存到本机。' },
+        { ver: 'v2.6', date: '2026-12-29', notes: '修复全站 23 个板块标题（h1/h2/h3）全部支持点击直接修改并自动保存；重构「销库剔除与核算」页，移除加回利润金额展示，改为聚焦「销库产出占比」「销库覆盖率」及各组员销库汇总表。' },
+        { ver: 'v2.6', date: '2026-12-29', notes: '移除新登过程分析页「4. 活动促销 折前折扣深度 vs 促销最低价折让率」卡片（星级结构图自适应全宽）；全部标题与副标题改为支持点击直接编辑并自动保存到本机。' },
         { ver: 'v2.1', date: '2026-12-29', notes: '接入《OZON平台在线列表》12月新品刊登表（38,259条链接/40个店铺）；在新登分析页新增「新品登了多少」「店铺覆盖率」「可配置额度利用率进度条」「30天动销率漏斗」及5家未上新店铺清单，支持后续上传同步。' },
         { ver: 'v2.4', date: '2026-12-28', notes: '破局01–04策略卡与W1–W4周节奏卡全部开放直接点击编辑并自动保存；「检查更新」改为一键直达（有新版本亮红点，再点一次直接更新），弹窗加滚动防遮挡。' },
         { ver: 'v2.3', date: '2026-12-28', notes: '全面围绕「俄罗斯增税22% · 12.21调价约+50% · 12.30前全员达标」升级1月规划板块：新增调价前后实时对比与达标追踪表、四大破局之法卡片，重写规划摘要（自动更新不再被旧缓存覆盖）及 W1–W4 推进节奏。' },
@@ -2550,12 +2607,16 @@
         const t = agg.totals;
         const matchedSkus = new Set(agg.liqMatchedRows.map(r => r.skuNorm)).size;
 
+        const liqGmvTotal = agg.liqMatchedRows.reduce((s, r) => s + r.gmv, 0);
+        const liqOutputShare = t.gmv ? liqGmvTotal / t.gmv : 0;
+        const liqCoverage = state.liqSet.size > 0 ? matchedSkus / state.liqSet.size : 0;
+        const liqOrderShare = t.orders ? agg.liqMatchedRows.length / t.orders : 0;
         const liqKpis = [
           { label: '销库清理池 SKU 总数', value: fmtNum(state.liqSet.size), sub: hasLiq ? (state.liqMeta.source || '已导入') : '待导入表二或粘贴 SKU', accent: '#f59e0b' },
-          { label: '命中表一订单 / SKU', value: `${fmtNum(agg.liqMatchedRows.length)} / ${fmtNum(matchedSkus)}`, sub: `全量潜在超亏订单：${fmtNum(agg.potentialRows.length)} 笔`, accent: '#3b82f6' },
-          { label: '实际触发加回订单数', value: fmtNum(agg.liqTriggeredRows.length), sub: state.liqRule === 'loss_lt_80' ? '(BE×80%+CR毛利)>0 且亏损' : 'CR毛利 < -(BE×80%)', accent: '#ef4444' },
-          { label: '累计加回毛利润', value: fmtMoney(t.addBack, true), sub: '加回至 ¥0，保留 GMV', accent: '#10b981' },
-          { label: '毛利率提升（剔除后-前）', value: `${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp`, sub: `${fmtPct(t.marginPre)} → ${fmtPct(t.marginPost)}`, accent: '#059669' }
+          { label: '销库覆盖率（命中SKU÷池SKU）', value: hasLiq ? fmtPct(liqCoverage, 2) : '—', sub: hasLiq ? `命中动销 ${fmtNum(matchedSkus)} / 池内 ${fmtNum(state.liqSet.size)} SKU` : '导入销库池后自动计算', accent: '#10b981' },
+          { label: '销库产出占比（销库GMV÷总GMV）', value: hasLiq ? fmtPct(liqOutputShare, 2) : '—', sub: hasLiq ? `销库 GMV ${fmtMoney(liqGmvTotal)} / 总 ${fmtMoney(t.gmv)}` : '导入销库池后自动计算', accent: '#2563eb' },
+          { label: '命中销库订单 / 订单占比', value: `${fmtNum(agg.liqMatchedRows.length)} 笔`, sub: hasLiq ? `占总订单 ${fmtPct(liqOrderShare, 2)} · 触发调整 ${fmtNum(agg.liqTriggeredRows.length)} 笔` : `符合规则负毛利预览 ${fmtNum(agg.potentialRows.length)} 笔`, accent: '#6366f1' },
+          { label: '剔除销库后毛利率变化', value: `${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp`, sub: `${fmtPct(t.marginPre)} → ${fmtPct(t.marginPost)}`, accent: '#059669' }
         ];
         document.getElementById('liq-kpi-grid').innerHTML = liqKpis.map(k => `
           <div class="card kpi-card p-4" style="--accent:${k.accent}">
@@ -2578,33 +2639,79 @@
           : `<span class="font-bold text-amber-800">匹配诊断：</span>
              <span>尚未导入销库清理池（当前全表负毛利共 <strong>${fmtNum(agg.potentialRows.length)}</strong> 笔满足 <code>${ruleText}</code>）。导入后此处将立即显示来源分表、列名与SKU样本供核对。</span>`;
 
-        // Liquidation Rep Chart
-        const repRows = [...agg.repRows].sort((a, b) => b.liqAddBack - a.liqAddBack);
+        // Liquidation Rep Output Share & Coverage Chart + Table
+        const liqByRepMap = new Map();
+        for (const r of agg.liqMatchedRows) {
+          if (!liqByRepMap.has(r.rep)) liqByRepMap.set(r.rep, { skus: new Set(), orders: 0, gmv: 0 });
+          const g = liqByRepMap.get(r.rep);
+          g.skus.add(r.skuNorm); g.orders++; g.gmv += r.gmv;
+        }
+        const liqRepRows = agg.repRows.map(r => {
+          const lg = liqByRepMap.get(r.rep) || { skus: new Set(), orders: 0, gmv: 0 };
+          return {
+            rep: r.rep,
+            hitSkus: lg.skus.size,
+            coverage: state.liqSet.size > 0 ? lg.skus.size / state.liqSet.size : 0,
+            orders: lg.orders,
+            liqGmv: lg.gmv,
+            outputShare: r.gmv ? lg.gmv / r.gmv : 0,
+            marginDeltaPP: (r.marginPost - r.marginPre) * 100
+          };
+        }).sort((a, b) => b.liqGmv - a.liqGmv);
+
         destroyChart('liqRep');
         state.charts.liqRep = new Chart(document.getElementById('chart-liq-rep'), {
           type: 'bar',
           data: {
-            labels: repRows.map(r => r.rep),
+            labels: liqRepRows.map(r => r.rep),
             datasets: [
-              { label: '销库加回毛利（¥）', data: repRows.map(r => +r.liqAddBack.toFixed(2)), backgroundColor: '#10b981', borderRadius: 6, yAxisID: 'y' },
-              { label: '毛利率变化（pp）', data: repRows.map(r => +((r.marginPost - r.marginPre) * 100).toFixed(2)), type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', yAxisID: 'y1' }
+              { label: '销库产出占比（%）', data: liqRepRows.map(r => +(r.outputShare * 100).toFixed(2)), backgroundColor: '#2563eb', borderRadius: 6 },
+              { label: '销库覆盖率（%）', data: liqRepRows.map(r => +(r.coverage * 100).toFixed(2)), backgroundColor: '#10b981', borderRadius: 6 }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+              tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+            },
             scales: {
-              y: { position: 'left', ticks: { callback: v => '¥' + v, font: { size: 11 } }, grid: { color: '#f1f5f9' } },
-              y1: { position: 'right', ticks: { callback: v => v + 'pp', font: { size: 11 } }, grid: { display: false } }
+              y: { ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: '#f1f5f9' }, suggestedMin: 0 },
+              x: { grid: { display: false } }
             }
           }
         });
+
+        const lrsBody = document.getElementById('tbody-liq-rep-summary');
+        if (lrsBody) {
+          lrsBody.innerHTML = liqRepRows.map(r => `
+            <tr>
+              <td class="font-semibold">${r.rep}</td>
+              <td class="text-right tabular-nums">${fmtNum(r.hitSkus)}</td>
+              <td class="text-right tabular-nums text-emerald-700 font-semibold">${hasLiq ? fmtPct(r.coverage, 2) : '—'}</td>
+              <td class="text-right tabular-nums">${fmtNum(r.orders)}</td>
+              <td class="text-right tabular-nums font-medium">${fmtMoney(r.liqGmv)}</td>
+              <td class="text-right tabular-nums bg-blue-50/40 font-bold text-blue-700">${hasLiq ? fmtPct(r.outputShare, 2) : '—'}</td>
+              <td class="text-right tabular-nums">${r.marginDeltaPP >= 0 ? '+' : ''}${r.marginDeltaPP.toFixed(2)} pp</td>
+            </tr>
+          `).join('') + `
+            <tr class="total-row">
+              <td>合计</td>
+              <td class="text-right tabular-nums">${fmtNum(matchedSkus)}</td>
+              <td class="text-right tabular-nums text-emerald-700">${hasLiq ? fmtPct(liqCoverage, 2) : '—'}</td>
+              <td class="text-right tabular-nums">${fmtNum(agg.liqMatchedRows.length)}</td>
+              <td class="text-right tabular-nums">${fmtMoney(liqGmvTotal)}</td>
+              <td class="text-right tabular-nums text-blue-700">${hasLiq ? fmtPct(liqOutputShare, 2) : '—'}</td>
+              <td class="text-right tabular-nums">${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp</td>
+            </tr>
+          `;
+        }
 
         // Dynamic Liquidation Insight
         const topNegPot = agg.potentialRows.reduce((m, r) => { m[r.rep] = (m[r.rep] || 0) + 1; return m; }, {});
         const topNegRep = Object.entries(topNegPot).sort((a, b) => b[1] - a[1])[0];
         const liqAuto = hasLiq
-          ? `当前按 <code>${ruleText}</code> 核算，命中销库池 <strong>${fmtNum(agg.liqMatchedRows.length)}</strong> 笔，实际触发加回 <strong>${fmtNum(agg.liqTriggeredRows.length)}</strong> 笔，累计加回毛利 <strong>${fmtMoney(t.addBack, true)}</strong>，带动组内毛利率提升 <strong>${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp</strong>。`
+          ? `当前按 <code>${ruleText}</code> 核算，命中销库池 <strong>${fmtNum(agg.liqMatchedRows.length)}</strong> 笔，实际触发加回 <strong>${fmtNum(agg.liqTriggeredRows.length)}</strong> 笔，销库覆盖率 <strong>${fmtPct(liqCoverage, 2)}</strong>、销库产出占比 <strong>${fmtPct(liqOutputShare, 2)}</strong>，带动组内毛利率提升 <strong>${((t.marginPost - t.marginPre) * 100 >= 0 ? '+' : '')}${((t.marginPost - t.marginPre) * 100).toFixed(2)} pp</strong>。`
           : `尚未导入销库清理池；全表满足 <code>${ruleText}</code> 的负毛利订单共 <strong>${fmtNum(agg.potentialRows.length)}</strong> 笔` + (topNegRep ? `（<strong>${topNegRep[0]}</strong> 占比最高，${fmtNum(topNegRep[1])} 笔）` : '') + `。导入后系统将仅对匹配「销库清理池」SKU 的订单执行加回至 ¥0。`;
         renderEditableNote('liq-insight', 'liquidation_main', hasLiq ? '📌 销库核算分析' : '📌 销库待核分析', liqAuto, 'text-amber-900');
 
@@ -2634,7 +2741,7 @@
         document.getElementById('liq-page-info').textContent = `第 ${state.liqPage} / ${totalPages} 页`;
         const tb = document.getElementById('tbody-liq-detail');
         if (!slice.length) {
-          tb.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-400">${hasLiq ? '无符合条件的触发加回订单' : '请先导入销库清理池，或勾选右上角「仅预览潜在超亏订单」'}</td></tr>`;
+          tb.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">${hasLiq ? '无符合条件的触发加回订单' : '请先导入销库清理池，或勾选右上角「仅预览潜在超亏订单」'}</td></tr>`;
           return;
         }
         tb.innerHTML = slice.map(r => `
@@ -2652,7 +2759,6 @@
             <td class="text-right tabular-nums">${fmtMoney(r.costBi)}</td>
             <td class="text-right tabular-nums text-slate-500">${fmtMoney(r.threshold)}</td>
             <td class="text-right tabular-nums text-rose-600 font-semibold">${fmtMoney(r.gp)}</td>
-            <td class="text-right tabular-nums text-emerald-600 font-semibold">${r.triggered ? fmtMoney(r.addBack, true) : '-'}</td>
             <td class="text-right tabular-nums font-semibold">${r.triggered ? '¥0.00' : fmtMoney(r.gp)}</td>
           </tr>
         `).join('');
@@ -4182,6 +4288,42 @@
       }
 
       // ==================== BOOT ====================
+      function initEditableAllTitles() {
+        const key = 'lotmi_autoparts_custom_titles_v2';
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) {}
+        document.querySelectorAll('header h1, main h2, main h3').forEach((el, idx) => {
+          if (el.dataset.titleInit) return;
+          el.dataset.titleInit = '1';
+          const tk = el.id ? ('id_' + el.id) : ('h_' + idx);
+          if (!el.dataset.defaultText) el.dataset.defaultText = el.textContent.trim();
+          if (saved[tk]) el.textContent = saved[tk];
+          el.classList.add('editable-title');
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+          el.title = '点击即可直接修改此标题，回车或失焦自动保存（Esc 取消）';
+          el.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+            else if (e.key === 'Escape') { el.textContent = el.dataset.defaultText || ''; el.blur(); }
+          });
+          el.addEventListener('blur', () => {
+            const val = el.textContent.trim();
+            let cur = {};
+            try { cur = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) {}
+            if (!val) {
+              el.textContent = el.dataset.defaultText || '';
+              delete cur[tk];
+            } else if (val === el.dataset.defaultText) {
+              delete cur[tk];
+            } else {
+              cur[tk] = val;
+              showToast('标题已保存', 'success');
+            }
+            try { localStorage.setItem(key, JSON.stringify(cur)); } catch (_) {}
+          });
+        });
+      }
+
       function boot() {
         state.records = decodeDataset(rawEmbedded);
         state.dailyCosts = decodeDailyCosts(rawDailyEmbedded);
@@ -4189,6 +4331,7 @@
         initEvents();
         renderAll(true);
         if (window.lucide) lucide.createIcons();
+        initEditableAllTitles();
         checkVersionBadge();
         loadSavedState();
         probeRemoteVersion(true);
