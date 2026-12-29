@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v2.4</title>
+  <title>Lotmi-汽配组销售数据分析 v2.5</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -38,6 +38,30 @@
     }
     .tab-view { contain: layout style; }
     .table-wrap { contain: content; }
+    [data-editable-key] {
+      border-radius: 6px;
+      padding: 1px 4px;
+      margin: -1px -4px;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+      cursor: text;
+    }
+    [data-editable-key]:hover {
+      background: rgba(59, 130, 246, 0.08);
+      box-shadow: 0 0 0 1px dashed rgba(59, 130, 246, 0.45);
+    }
+    [data-editable-key]:focus {
+      outline: none;
+      background: rgba(59, 130, 246, 0.12);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.5);
+    }
+    header [data-editable-key]:hover {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 0 1px dashed rgba(147, 197, 253, 0.6);
+    }
+    header [data-editable-key]:focus {
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.7);
+    }
     .editable-note {
       outline: none;
       border-radius: 6px;
@@ -149,7 +173,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v2.4</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v2.5</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -656,7 +680,7 @@
           <div class="relative h-72"><canvas id="chart-new-qty"></canvas></div>
         </div>
 
-        <div class="card p-4">
+        <div class="card p-4 lg:col-span-2">
           <div class="flex items-center gap-2 mb-1">
             <span class="badge bg-amber-100 text-amber-700">3. 刊登质量</span>
             <h3 class="text-sm font-bold text-slate-900">新登产品总星级结构占比（A+ / A / B / C / D / E / F）</h3>
@@ -665,33 +689,6 @@
           <div class="relative h-72"><canvas id="chart-new-star"></canvas></div>
         </div>
 
-        <div class="card p-4">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="badge bg-rose-100 text-rose-700">4. 活动促销</span>
-            <h3 class="text-sm font-bold text-slate-900">折前折扣深度 vs 促销最低价折让率</h3>
-          </div>
-          <p class="text-[11px] text-slate-500 mb-3">对比各组员新登商品的定价空间（折前→售价）与活动让利幅度（售价→促销最低价）</p>
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
-            <div class="relative h-72 xl:col-span-7"><canvas id="chart-new-promo"></canvas></div>
-            <div class="xl:col-span-5 rounded-xl bg-amber-50/70 border border-amber-200 px-3.5 py-3 text-xs text-slate-700 flex flex-col justify-between gap-2">
-              <div class="space-y-1.5">
-                <div class="flex items-center gap-1.5 font-bold text-amber-900">
-                  <i data-lucide="percent" class="w-3.5 h-3.5 text-amber-600"></i>
-                  折让率口径说明（调价管控重点）
-                </div>
-                <div class="p-2 rounded-lg bg-white/90 border border-amber-100 space-y-0.5">
-                  <div class="font-semibold text-slate-800">① 折前折扣率 = <span class="font-mono text-[11px] text-amber-800">(折前价 − 售价) ÷ 折前价</span></div>
-                  <div class="text-[11px] text-slate-500 leading-snug">衡量日常售价相对划线价的折扣空间。</div>
-                </div>
-                <div class="p-2 rounded-lg bg-white/90 border border-amber-100 space-y-0.5">
-                  <div class="font-semibold text-slate-800">② 促销折让率 = <span class="font-mono text-[11px] text-rose-700">(售价 − 促销最低价) ÷ 售价</span></div>
-                  <div class="text-[11px] text-slate-500 leading-snug">衡量进活动后额外让利幅度。<strong>俄罗斯增税 22% 下若折让率过高，会直接吞噬 12/21 调价（+50%）的毛利安全垫</strong>，需设上限管控。</div>
-                </div>
-              </div>
-              <div id="jan-discount-compare" class="text-[11px] text-amber-900 font-medium pt-1.5 border-t border-amber-200/70"></div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div id="newlisting-insight" class="rounded-xl bg-gradient-to-r from-indigo-50 to-white border border-indigo-200 px-4 py-3 text-xs text-slate-700 leading-relaxed"></div>
@@ -1005,7 +1002,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong>v2.4</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong>v2.5</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -1027,7 +1024,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.4</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.5</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1051,7 +1048,10 @@
         </div>
         <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-500">
           <button id="btn-reload-new-ver" class="hidden px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">立即刷新至新版本</button>
-          <button id="btn-mark-ver-seen" class="ml-auto px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">我知道了（消除红点）</button>
+          <div class="ml-auto flex items-center gap-2">
+            <button id="btn-reset-titles" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer">恢复默认标题</button>
+            <button id="btn-mark-ver-seen" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">我知道了（消除红点）</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1100,9 +1100,10 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v2.4';
+      const APP_VERSION = 'v2.5';
       const APP_BUILD_DATE = '2026-12-29';
       const APP_CHANGELOG = [
+        { ver: 'v2.5', date: '2026-12-29', notes: '移除新登过程分析页「4. 活动促销 折前折扣深度 vs 促销最低价折让率」卡片（星级结构图自适应全宽）；全部标题与副标题改为支持点击直接编辑并自动保存到本机。' },
         { ver: 'v2.1', date: '2026-12-29', notes: '接入《OZON平台在线列表》12月新品刊登表（38,259条链接/40个店铺）；在新登分析页新增「新品登了多少」「店铺覆盖率」「可配置额度利用率进度条」「30天动销率漏斗」及5家未上新店铺清单，支持后续上传同步。' },
         { ver: 'v2.4', date: '2026-12-28', notes: '破局01–04策略卡与W1–W4周节奏卡全部开放直接点击编辑并自动保存；「检查更新」改为一键直达（有新版本亮红点，再点一次直接更新），弹窗加滚动防遮挡。' },
         { ver: 'v2.3', date: '2026-12-28', notes: '全面围绕「俄罗斯增税22% · 12.21调价约+50% · 12.30前全员达标」升级1月规划板块：新增调价前后实时对比与达标追踪表、四大破局之法卡片，重写规划摘要（自动更新不再被旧缓存覆盖）及 W1–W4 推进节奏。' },
@@ -1120,6 +1121,7 @@
       ];
       const STORAGE_KEYS = {
         seenVersion: 'lotmi_autoparts_seen_version',
+        customTitles: 'lotmi_autoparts_custom_titles_v1',
         olQuota: 'lotmi_autoparts_ol_quota_per_store',
         updateUrl: 'lotmi_autoparts_update_url',
         customNotes: 'lotmi_autoparts_custom_notes_v2',
@@ -2219,35 +2221,6 @@
           }
         });
 
-        // Chart 4: Discount & Promo depth
-        destroyChart('newPromo');
-        state.charts.newPromo = new Chart(document.getElementById('chart-new-promo'), {
-          type: 'bar',
-          data: {
-            labels: repNewRows.map(g => g.rep),
-            datasets: [
-              {
-                label: '折前价 → 售价 折扣率(%)',
-                data: repNewRows.map(g => g.origSum > 0 ? +((1 - g.saleForOrigSum / g.origSum) * 100).toFixed(1) : 0),
-                backgroundColor: '#3b82f6', borderRadius: 5
-              },
-              {
-                label: '售价 → 促销最低价 折让率(%)',
-                data: repNewRows.map(g => g.saleForPromoSum > 0 ? +((1 - g.promoSum / g.saleForPromoSum) * 100).toFixed(1) : 0),
-                backgroundColor: '#f43f5e', borderRadius: 5
-              }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
-            scales: {
-              x: { grid: { display: false } },
-              y: { ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: '#f1f5f9' }, suggestedMax: 80 }
-            }
-          }
-        });
-
         // Dynamic New Listing Insight
         if (repNewRows.length) {
           const bestNewGmv = repNewRows[0];
@@ -2271,15 +2244,6 @@
           }
           return { disc: oS > 0 ? 1 - sO / oS : 0, promo: sP > 0 ? 1 - pS / sP : 0 };
         };
-        const _cmpEl = document.getElementById('jan-discount-compare');
-        if (_cmpEl) {
-          if (_pre21.length && _post21.length) {
-            const r1 = _calcR(_pre21), r2 = _calcR(_post21);
-            _cmpEl.innerHTML = `12/21调价实测：促销折让率 <strong>${fmtPct(r1.promo, 1)} → ${fmtPct(r2.promo, 1)}</strong>｜折前折扣率 <strong>${fmtPct(r1.disc, 1)} → ${fmtPct(r2.disc, 1)}</strong>`;
-          } else {
-            _cmpEl.innerHTML = '调价基准：12/21 起涨幅约 +50% · 12/30 前达标';
-          }
-        }
 
         renderOnlineListings();
 
@@ -2870,12 +2834,6 @@
         }
         const stPre = calcPriceShift(preDec21);
         const stPost = calcPriceShift(postDec21);
-        const cmpEl = document.getElementById('jan-discount-compare');
-        if (cmpEl) {
-          cmpEl.innerHTML = postDec21.length
-            ? `12/21调价实测：促销折让率 <strong>${fmtPct(stPre.promo, 1)} → ${fmtPct(stPost.promo, 1)}</strong>｜折前折扣率 <strong>${fmtPct(stPre.disc, 1)} → ${fmtPct(stPost.disc, 1)}</strong>`
-            : `调价基准：12/21 起涨幅约 +50% · 12/30 前达标`;
-        }
         const shiftText = postDec21.length
           ? ` 对比实测：调价前（12/1–12/20）均价 <strong>${fmtMoney(stPre.avgPrice)}</strong>、毛利率 <strong>${fmtPct(stPre.margin)}</strong>、日均 GMV <strong>${fmtMoney(stPre.dailyGmv)}</strong>；调价后（12/21 起 ${stPost.days} 天）均价升至 <strong>${fmtMoney(stPost.avgPrice)}</strong>（+${stPre.avgPrice ? ((stPost.avgPrice / stPre.avgPrice - 1) * 100).toFixed(1) : '0.0'}%）、毛利率升至 <strong>${fmtPct(stPost.margin)}</strong>（+${((stPost.margin - stPre.margin) * 100).toFixed(2)} pp）、促销折让率收窄至 <strong>${fmtPct(stPost.promo, 1)}</strong>，日均 GMV 短期回调至 <strong>${fmtMoney(stPost.dailyGmv)}</strong>。`
           : '';
@@ -3007,6 +2965,42 @@
         ta.remove();
       }
 
+      // ==================== INLINE EDITABLE TITLES & SUBTITLES ====================
+      function initEditableHeadings() {
+        const saved = safeGetLS(STORAGE_KEYS.customTitles, {});
+        const nodes = document.querySelectorAll('header h1, main h2, main h3, main .card p');
+        nodes.forEach((el, idx) => {
+          if (el.querySelector('strong, code, br, button, input, select')) return;
+          if ((el.textContent || '').trim().length > 100) return;
+          const key = el.id ? `id:${el.id}` : `idx:${el.tagName}:${idx}`;
+          el.setAttribute('data-editable-key', key);
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+          el.setAttribute('title', '点击可直接编辑标题/副标题，按回车或失焦自动保存');
+          if (!el.dataset.defaultText) el.dataset.defaultText = el.textContent;
+          if (saved && typeof saved[key] === 'string' && saved[key].trim()) {
+            el.textContent = saved[key];
+          }
+          el.addEventListener('blur', () => {
+            const cur = safeGetLS(STORAGE_KEYS.customTitles, {});
+            const txt = el.textContent.trim();
+            if (txt && txt !== el.dataset.defaultText.trim()) cur[key] = txt;
+            else delete cur[key];
+            safeSetLS(STORAGE_KEYS.customTitles, cur);
+          });
+          el.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+          });
+        });
+      }
+      function resetEditableHeadings() {
+        safeSetLS(STORAGE_KEYS.customTitles, {});
+        document.querySelectorAll('[data-editable-key]').forEach(el => {
+          if (el.dataset.defaultText) el.textContent = el.dataset.defaultText;
+        });
+        showToast('已恢复全部默认标题与副标题', 'info');
+      }
+
       // ==================== CHECK UPDATE & RED DOT ====================
       let remoteNewVersion = null;
       function checkVersionBadge() {
@@ -3030,7 +3024,8 @@
           const data = await res.json();
           if (data && data.version && data.version !== APP_VERSION) {
             remoteNewVersion = data;
-            checkVersionBadge();
+            initEditableHeadings();
+        checkVersionBadge();
             if (!silent) showToast(`发现远程新版本 ${data.version}，请点击「立即刷新至新版本」`, 'success');
             return data;
           } else {
@@ -3961,6 +3956,7 @@
           url.searchParams.set('_v', remoteNewVersion ? remoteNewVersion.version : Date.now());
           window.location.href = url.toString();
         });
+        document.getElementById('btn-reset-titles').addEventListener('click', resetEditableHeadings);
         document.getElementById('btn-mark-ver-seen').addEventListener('click', () => {
           safeSetLS(STORAGE_KEYS.seenVersion, APP_VERSION);
           checkVersionBadge();
