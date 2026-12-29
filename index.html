@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v3.0</title>
+  <title>Lotmi-汽配组销售数据分析 v3.1</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v2.9</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v3.1</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -670,6 +670,47 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="new-kpi-grid"></div>
+      <!-- Monthly Quota Utilization Calculator -->
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="gauge" class="w-4 h-4 text-indigo-600"></i>
+              月额度利用率测算（按组员填报 · 自动保存）
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              公式：<code>平均日刊 = 本月在线链接数 ÷ 截止天数</code>，<code>月刊数 = 平均日刊 × 22</code>，<code>月额度利用率 = 月刊数 ÷ 月额度</code>
+              <span class="text-amber-700 font-medium">（注：若用 平均日刊 ÷ 月刊数 会恒等于 1/22 = 4.55%，故分母取「月额度」）</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <label class="flex items-center gap-1.5">
+              <span class="text-slate-600 font-medium">统一截止天数</span>
+              <input id="quota-days-input" type="number" min="1" max="31" step="1" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs text-center font-bold tabular-nums bg-white" />
+              <span class="text-slate-500">天</span>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-left">管理销售</th>
+                <th class="text-right">本月在线链接数（可填）</th>
+                <th class="text-right">截止天数</th>
+                <th class="text-right bg-indigo-50/50">平均日刊</th>
+                <th class="text-right bg-indigo-50/50">月刊数（×22）</th>
+                <th class="text-right">月额度（可填）</th>
+                <th class="text-right bg-emerald-50/50">月额度利用率</th>
+                <th class="text-center">进度</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-quota-util"></tbody>
+          </table>
+        </div>
+      </div>
+
+
 
       <!-- NEW: Online Listing Count & Quota Utilization Card -->
       <div class="card overflow-hidden">
@@ -1175,7 +1216,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v2.9</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v3.1</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1253,11 +1294,13 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v3.0';
+      const APP_VERSION = 'v3.1';
       const APP_BUILD_DATE = '2026-12-29';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
       const APP_CHANGELOG = [
+        { ver: 'v3.1', date: '2026-12-29', notes: '版本号统一升级至 v3.1（同步修正顶栏与弹窗版本徽章，支持 GitHub Pages 自动红点更新检测）。' },
+        { ver: 'v2.1', date: '2026-12-29', notes: '新登过程分析页新增「月额度利用率测算」模块（自动按 本月在线链接数÷截止天数=平均日刊、平均日刊×22=月刊数、月刊数÷月额度=月额度利用率 实时计算并支持本机保存）。' },
         { ver: 'v3.0', date: '2026-12-29', notes: '默认绑定 GitHub Pages 线上更新地址（zhongweilin692-jpg.github.io/SJKB/version.json），支持免配置自动轮询检测新版本并亮红点提示，附带一键打开线上看板入口与配套 version.json。' },
         { ver: 'v2.1', date: '2026-12-29', notes: '接入「账号限制刊登列表」(45店总额度/每日最大创建数量) 与「OZON平台在线列表」(38,259条实际新刊)，精准计算每日上新程度、日均/实时额度使用率及真·新登动销率！' },
         { ver: 'v2.9', date: '2026-12-29', notes: '接入《账号限制刊登列表导出20261229795.csv》（45家店铺真实额度），将额度利用率升级为「总量剩余 / 平台已用 / 每日最大创建数量 / 日刊额度利用率」，支持一键更新额度表。' },
@@ -1282,6 +1325,7 @@
       ];
       const STORAGE_KEYS = {
         seenVersion: 'lotmi_autoparts_seen_version',
+        quotaData: 'lotmi_autoparts_quota_v1',
         janOverrides: 'lotmi_autoparts_jan_overrides_v1',
         customTitles: 'lotmi_autoparts_custom_titles_v1',
         olQuota: 'lotmi_autoparts_ol_quota_per_store',
@@ -1335,6 +1379,8 @@
         netMode: 'deduct5', // 'deduct5' | 'daily_base'
         liqRule: 'loss_lt_80', // default: (BE*0.8 + CR_GP) > 0 && CR_GP < 0
         janParams: { gmvGrowth: 10, refundTarget: 7.0, newShareTarget: 8.0 },
+        quotaDays: 27,
+        quotaInputs: {}, // { rep: { online: number|'', quota: number|'' } }
         janOverrides: {},
         onlineListings: null,
         storeQuotas: rawQuotasEmbedded,
@@ -1593,7 +1639,12 @@
         if (savedNotes && typeof savedNotes === 'object') state.customNotes = savedNotes;
         const savedJan = safeGetLS(STORAGE_KEYS.janOverrides, {});
         if (savedJan && typeof savedJan === 'object') state.janOverrides = savedJan;
-                const savedRef = safeGetLS(STORAGE_KEYS.manualRefunds, {});
+                const savedQuota = safeGetLS(STORAGE_KEYS.quotaData, null);
+        if (savedQuota && typeof savedQuota === 'object') {
+          if (savedQuota.days) state.quotaDays = Number(savedQuota.days) || 27;
+          if (savedQuota.inputs) state.quotaInputs = savedQuota.inputs;
+        }
+        const savedRef = safeGetLS(STORAGE_KEYS.manualRefunds, {});
         if (savedRef && typeof savedRef === 'object') state.manualRefunds = savedRef;
         let savedSkus = await idbGet('liq_skus');
         if (!Array.isArray(savedSkus) || !savedSkus.length) {
@@ -2427,6 +2478,84 @@
         `).join('');
       }
 
+      function renderQuotaUtil(agg) {
+        const daysInput = document.getElementById('quota-days-input');
+        const defaultDays = Math.max(1, agg.dailyRows.length || 27);
+        const days = Math.max(1, Number(state.quotaDays) || defaultDays);
+        if (document.activeElement !== daysInput) daysInput.value = days;
+
+        const allReps = [...new Set(state.records.map(r => r.rep))].sort();
+        let totOnline = 0, totDaily = 0, totMonthly = 0, totQuota = 0, hasAnyOnline = false, hasAnyQuota = false;
+
+        const tb = document.getElementById('tbody-quota-util');
+        tb.innerHTML = allReps.map(rep => {
+          const entry = state.quotaInputs[rep] || {};
+          const onlineRaw = entry.online !== undefined ? entry.online : '';
+          const quotaRaw = entry.quota !== undefined ? entry.quota : '';
+          const online = onlineRaw !== '' ? Number(onlineRaw) || 0 : null;
+          const quota = quotaRaw !== '' ? Number(quotaRaw) || 0 : null;
+
+          const avgDaily = online !== null ? online / days : null;
+          const monthly = avgDaily !== null ? avgDaily * 22 : null;
+          const util = (monthly !== null && quota !== null && quota > 0) ? (monthly / quota) : null;
+
+          if (online !== null) { totOnline += online; totDaily += avgDaily; totMonthly += monthly; hasAnyOnline = true; }
+          if (quota !== null && quota > 0) { totQuota += quota; hasAnyQuota = true; }
+
+          const pctWidth = util !== null ? Math.min(100, Math.max(0, util * 100)) : 0;
+          const barColor = util === null ? 'bg-slate-200' : (util >= 0.85 ? 'bg-emerald-500' : (util >= 0.5 ? 'bg-amber-500' : 'bg-rose-500'));
+
+          return `
+            <tr>
+              <td class="font-bold">${rep}</td>
+              <td class="text-right">
+                <input type="number" min="0" step="1" data-q-rep="${rep}" data-q-field="online" value="${onlineRaw}"
+                  placeholder="填写在线链接数"
+                  class="w-32 text-right border border-slate-300 rounded-lg px-2 py-1 text-xs tabular-nums bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </td>
+              <td class="text-right tabular-nums text-slate-600">${days} 天</td>
+              <td class="text-right tabular-nums bg-indigo-50/30 font-semibold">${avgDaily !== null ? avgDaily.toFixed(1) : '-'}</td>
+              <td class="text-right tabular-nums bg-indigo-50/30 font-semibold text-indigo-700">${monthly !== null ? monthly.toFixed(1) : '-'}</td>
+              <td class="text-right">
+                <input type="number" min="0" step="1" data-q-rep="${rep}" data-q-field="quota" value="${quotaRaw}"
+                  placeholder="填写月额度"
+                  class="w-28 text-right border border-slate-300 rounded-lg px-2 py-1 text-xs tabular-nums bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </td>
+              <td class="text-right tabular-nums bg-emerald-50/30 font-bold ${util === null ? 'text-slate-400' : (util >= 0.85 ? 'text-emerald-700' : (util >= 0.5 ? 'text-amber-700' : 'text-rose-600'))}">
+                ${util !== null ? fmtPct(util, 1) : '待填'}
+              </td>
+              <td class="w-28">
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${barColor} rounded-full transition-all duration-150" style="width:${pctWidth}%"></div>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('') + `
+          <tr class="total-row">
+            <td>合计</td>
+            <td class="text-right tabular-nums">${hasAnyOnline ? fmtNum(totOnline) : '-'}</td>
+            <td class="text-right tabular-nums">${days} 天</td>
+            <td class="text-right tabular-nums">${hasAnyOnline ? totDaily.toFixed(1) : '-'}</td>
+            <td class="text-right tabular-nums text-indigo-700">${hasAnyOnline ? totMonthly.toFixed(1) : '-'}</td>
+            <td class="text-right tabular-nums">${hasAnyQuota ? fmtNum(totQuota) : '-'}</td>
+            <td class="text-right tabular-nums text-emerald-700">${(hasAnyOnline && hasAnyQuota) ? fmtPct(totMonthly / totQuota, 1) : '待填'}</td>
+            <td></td>
+          </tr>
+        `;
+
+        tb.querySelectorAll('input[data-q-rep]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const rep = inp.dataset.qRep;
+            const field = inp.dataset.qField;
+            if (!state.quotaInputs[rep]) state.quotaInputs[rep] = {};
+            state.quotaInputs[rep][field] = inp.value === '' ? '' : Number(inp.value);
+            safeSetLS(STORAGE_KEYS.quotaData, { days: state.quotaDays, inputs: state.quotaInputs });
+            renderQuotaUtil(agg);
+          });
+        });
+      }
+
       function renderNewListing(agg) {
         renderQuotaSection(agg);
         const recs = agg.newRecords;
@@ -2454,6 +2583,9 @@
           </div>
         `).join('');
         bindDynamicEditableSubs(document.getElementById('new-kpi-grid'), 'kpi:new');
+
+        // Render Monthly Quota Utilization Table
+        renderQuotaUtil(agg);
 
         // Group newRecords by rep
         const byRep = new Map();
@@ -4560,6 +4692,14 @@
           const m = document.getElementById('update-modal');
           m.classList.add('hidden'); m.classList.remove('flex');
           showToast(`已确认当前版本 ${APP_VERSION}`, 'success');
+        });
+
+        // Quota utilization days input
+        document.getElementById('quota-days-input').addEventListener('change', e => {
+          const d = Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 27));
+          state.quotaDays = d;
+          safeSetLS(STORAGE_KEYS.quotaData, { days: state.quotaDays, inputs: state.quotaInputs });
+          if (state.activeTab === 'newlisting' && lastAgg) renderQuotaUtil(lastAgg);
         });
 
         // Jan 2027 Plan controls
