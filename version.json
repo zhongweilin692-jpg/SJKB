@@ -1,6 +1,5 @@
 {
-  "version": "v4.5",
+  "version": "v4.6",
   "date": "2026-12-30",
-  "url": "https://zhongweilin692-jpg.github.io/SJKB/",
-  "notes": "与 v4.5 看板完全对齐：修复导入新数据后刷新回退到内置数据的问题；支持 IndexedDB 持久化与 GitHub Token 一键直传发布；同步更新 lotmi_data_sync.json 与 version.json 防止旧包覆盖。"
+  "notes": "修复系统版本卡片硬编码显示v2.9；补全同步发布遗漏的手动编辑分析/标题/1月目标/额度字段；顶部新增一键「同步发布」按钮直接推送完整 lotmi_data_sync.json 到 GitHub。"
 }
