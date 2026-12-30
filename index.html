@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v3.7</title>
+  <title>Lotmi-汽配组销售数据分析 v3.9</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -228,7 +228,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v3.7</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v3.9</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -238,7 +238,7 @@
           <div class="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap mt-0.5">
             <span id="hdr-source">来源：12月卖出记录.csv</span>
             <span>·</span>
-            <span id="hdr-rows" class="tabular-nums">14,423 笔订单</span><span>·</span><span id="hdr-daily-status" class="text-emerald-300 font-medium">每日费用明细：108 条已接入</span><span>·</span><span id="hdr-mom-status" class="text-sky-300 font-medium">环比基准：11月已接入</span>
+            <span id="hdr-rows" class="tabular-nums">14,423 笔订单</span><span>·</span><span id="hdr-daily-status" class="text-emerald-300 font-medium">每日费用明细：108 条已接入</span><span>·</span><span id="hdr-sync-status" class="text-slate-300 font-medium cursor-pointer hover:underline" title="点击跳转到同步发布设置或刷新">同步：本地基准快照</span><span>·</span><span id="hdr-mom-status" class="text-sky-300 font-medium">环比基准：11月已接入</span>
             <span>·</span>
             <span id="hdr-liq-status" class="text-amber-300 font-medium">销库清理池：待导入</span>
           </div>
@@ -246,6 +246,14 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-hdr-publish" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer shadow-sm" title="将工作台内所有最新修改发布到线上，其他人刷新即可看到">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+          <span id="btn-hdr-publish-label">发布修改到线上</span>
+        </button>
+        <button id="btn-hdr-pull" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-medium transition cursor-pointer" title="立即从线上拉取最新修改内容">
+          <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
+          刷新最新
+        </button>
         <button id="btn-open-import" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition cursor-pointer">
           <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
           导入/同步数据
@@ -813,7 +821,6 @@
                 <th class="text-right">30天动销/动销率</th>
                 <th class="text-right">A/A+星级占比</th>
                 <th class="text-right bg-blue-50/40">总量剩余(当前总额度)</th>
-                <th class="text-left bg-blue-50/40" style="min-width:155px">日刊额度利用率</th>
               </tr>
             </thead>
             <tbody id="tbody-ol-rep"></tbody>
@@ -846,7 +853,6 @@
                   <th class="text-right">A/A+占比</th>
                   <th class="text-right bg-blue-50/40">总量剩余</th>
                   <th class="text-right bg-blue-50/40">平台已用 / 每日最大</th>
-                  <th class="text-left bg-blue-50/40" style="min-width:135px">日刊额度利用率</th>
                 </tr>
               </thead>
               <tbody id="tbody-ol-stores"></tbody>
@@ -1313,13 +1319,111 @@
         </div>
       </div>
 
+      <!-- Static Host / Cloud Live Sync Panel (v3.9 Full-State + GitHub Direct Auto-Publish) -->
+      <div class="card p-5 border-l-4 border-l-blue-600 bg-gradient-to-r from-blue-50/40 to-white space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="cloud-upload" class="w-4 h-4 text-blue-600"></i>
+              全量实时同步与自动发布（工作台修改 → 别人刷新即可看到）
+            </h2>
+            <p class="text-[11px] text-slate-600 mt-1">
+              已覆盖同步：<strong>订单与每日费用、销库池、全量在线统计、所有手填标题/副标题/批注、破局与W1–W4卡片、1月目标拆解、月额度测算、手动退款与筛选口径</strong>。访问者无需登录或填写任何密钥，<strong>刷新（F5）即自动看到你最新发布的版本</strong>。
+            </p>
+          </div>
+          <span class="badge bg-blue-100 text-blue-800" id="sync-panel-badge">当前：本地快照</span>
+        </div>
+
+        <!-- Admin One-Time GitHub Direct Publish Config -->
+        <div class="rounded-xl p-4 bg-white border border-blue-200/80 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">1</span>
+              <span class="text-xs font-bold text-slate-800">管理员一键/自动发布（仅你本机配置一次，Token 绝不会写入同步文件或泄露给他人）</span>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer select-none">
+              <input id="chk-auto-publish" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              修改后自动发布（防抖 2.5 秒）
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <label class="block space-y-1">
+              <span class="text-[10px] font-semibold text-slate-600">GitHub 用户名</span>
+              <input id="input-gh-owner" type="text" placeholder="zhongweilin692-jpg" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </label>
+            <label class="block space-y-1">
+              <span class="text-[10px] font-semibold text-slate-600">仓库名</span>
+              <input id="input-gh-repo" type="text" placeholder="SJKB" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </label>
+            <label class="block space-y-1">
+              <span class="text-[10px] font-semibold text-slate-600">分支</span>
+              <input id="input-gh-branch" type="text" placeholder="main" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </label>
+            <label class="block space-y-1">
+              <span class="text-[10px] font-semibold text-slate-600">同步文件路径</span>
+              <input id="input-gh-path" type="text" placeholder="lotmi_data_sync.json" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </label>
+            <label class="block space-y-1">
+              <span class="text-[10px] font-semibold text-slate-600">修改人署名（可选）</span>
+              <input id="input-gh-editor" type="text" placeholder="例如：小林" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </label>
+            <label class="block space-y-1">
+              <span class="text-[10px] font-semibold text-slate-600">GitHub Token（仅存本机）</span>
+              <input id="input-gh-token" type="password" autocomplete="off" placeholder="github_pat_..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="text-[10px] text-slate-500">
+              获取方式：GitHub → Settings → Developer settings → Fine-grained tokens → 选择仓库 <code>SJKB</code> → 授予 <code>Contents: Read and write</code> 权限即可。
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="btn-save-gh-config" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">保存发布配置</button>
+              <button id="btn-clear-gh-token" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium cursor-pointer">清除本机Token</button>
+              <button id="btn-publish-now" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer shadow-sm">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> 立即发布到线上
+              </button>
+            </div>
+          </div>
+          <div id="sync-dirty-banner" class="hidden rounded-lg px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800 text-[11px] flex items-center justify-between gap-2">
+            <span>检测到你有本地未发布的修改，其他人刷新暂不可见。点击右侧「立即发布到线上」即可同步给所有人。</span>
+            <button id="btn-banner-publish" class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] cursor-pointer shrink-0">立即发布</button>
+          </div>
+        </div>
+
+        <!-- Viewer / Manual Pull Config -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-end">
+          <label class="lg:col-span-2 block space-y-1">
+            <span class="text-xs font-semibold text-slate-700">远程同步读取地址（所有访问者默认自动读取，留空用默认 GitHub 地址）</span>
+            <input id="input-sync-url" type="text" placeholder="默认：https://zhongweilin692-jpg.github.io/SJKB/lotmi_data_sync.json" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </label>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-save-sync-url" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">保存并立即拉取</button>
+            <button id="btn-check-remote-sync" class="px-3 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold cursor-pointer">刷新同步</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80">
+          <div class="text-[11px] text-slate-500" id="sync-last-info">提示：本地双击打开 HTML 时无同目录服务端环境，将自动保持使用内置最新数据；线上部署后刷新（F5）即自动拉取最新内容。</div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-export-sync-json" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold cursor-pointer">
+              <i data-lucide="file-json" class="w-3.5 h-3.5"></i> 手动导出 lotmi_data_sync.json
+            </button>
+            <button id="btn-export-sync-html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">
+              <i data-lucide="file-code" class="w-3.5 h-3.5"></i> 导出单文件同步版 HTML
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Data Integrity & Column Mapping Info -->
       <div class="card p-5">
         <h3 class="text-sm font-bold text-slate-900 mb-3">系统版本与口径说明</h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong>v2.9</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong>v3.9</strong><br />完全浏览器本地计算，数据不会上传到任何第三方服务器；手动退款与销库 SKU 池自动缓存在本机浏览器中。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -1341,7 +1445,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v3.7</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v3.9</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1420,11 +1524,13 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v3.7';
+      const APP_VERSION = 'v3.9';
       const APP_BUILD_DATE = '2026-12-29';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
       const APP_CHANGELOG = [
+        { ver: 'v3.9', date: '2026-12-29', notes: '升级「全量实时同步与自动发布」：同步范围覆盖所有标题/副标题/批注、破局与W1–W4卡片、1月目标拆解、月额度测算、全量在线统计、订单/销库/每日明细/手填退款与口径；新增管理员 GitHub 直连一键/自动发布（Token 仅存本机），发布后其他人刷新网页（F5）即可看到最新内容（内置 Raw 秒级拉取 + 防旧缓存覆盖保护）。' },
+        { ver: 'v3.8', date: '2026-12-29', notes: '移除「12月新品刊登总量与店铺额度利用率」及店铺明细表中的「日刊额度利用率」列，避免不准确口径干扰汇报。' },
         { ver: 'v3.6', date: '2026-12-29', notes: '总览 12月 vs 11月环比毛利率/毛利润全部切换为「剔除销库后」口径（不再对比剔除前）；新增「本月全量在线总链接」独立数据槽（支持 >45MB UTF-16 CSV 后台流式导入），与「新登在线」及订单/GMV/销库计算完全数据隔离。' },
         { ver: 'v3.5', date: '2026-12-29', notes: '接入 11 月卖出记录与每日明细，总览看板新增上月环比对比（支持同天数/全月/日均三种对标口径），包含 KPI 环比徽章、组员环比柱状图与环比明细表。' },
         { ver: 'v2.1', date: '2026-12-29', notes: '新登产品总星级结构占比图升级为折线图（按 A+~F 星级直观对比各组员分布曲线）；全站 6 张数据表统一加入表头升降序箭头（↑/↓）与筛选搜索栏。' },
@@ -1448,6 +1554,7 @@
         { ver: 'v2.2', date: '2026-12-28', notes: '彻底修复 11 月等 GBK/GB18030 编码 CSV 及全角「￥」列名导入失败；升级「检查更新」支持实时远程轮询检测（无需强刷即可亮红点并一键更新）与自定义 version.json 地址；优化销库按钮单行排版。' },
         { ver: 'v2.1', date: '2026-12-28', notes: '收紧新登判定逻辑：必须同时满足「产品开发时间 ∈ 当月及上一个月」且「付款时间 = 当月」才计入新登，避免跨月合并表误计。' },
         { ver: 'v3.7', date: '2026-12-29', notes: '版本号对齐至 v3.7（接续上一版 v3.6）；保留完整汇报专版、(BE商品成本×80%+CR毛利)>0 销库加回公式及检查更新红点机制。' },
+        { ver: 'v2.1', date: '2026-12-29', notes: '上线固定网址自动同步刷新机制（支持同目录/远程 URL 拉取 lotmi_data_sync.json），新增一键导出同步数据包 JSON 与一键导出单文件同步版 HTML，对方刷新即可看到你最新修改的数据、口径与 1 月目标。' },
         { ver: 'v2.0', date: '2026-12-28', notes: '锁定销库加回公式 (BE商品成本×80%+CR毛利)>0；新增版本号旁「检查更新」与自动红点提示。' },
         { ver: 'v1.5', date: '2026-12-28', notes: '销库 80% 亏损阈值基准从 BI 单件成本价切换为 BE 商品成本（¥）。' },
         { ver: 'v1.4', date: '2026-12-28', notes: '精简新登过程诊断矩阵冗余说明与右侧 2 列促销字段。' },
@@ -1458,17 +1565,38 @@
       ];
       const STORAGE_KEYS = {
         seenVersion: 'lotmi_autoparts_seen_version',
+        syncUrl: 'lotmi_autoparts_sync_url',
         quotaData: 'lotmi_autoparts_quota_v1',
         janOverrides: 'lotmi_autoparts_jan_overrides_v1',
         customTitles: 'lotmi_autoparts_custom_titles_v1',
+        customTitlesV2: 'lotmi_autoparts_custom_titles_v2',
+        editableCards: 'lotmi_autoparts_editable_cards_v1',
         olQuota: 'lotmi_autoparts_ol_quota_per_store',
         updateUrl: 'lotmi_autoparts_update_url',
         customNotes: 'lotmi_autoparts_custom_notes_v2',
         manualRefunds: 'lotmi_autoparts_manual_refunds_v1',
         liqSkus: 'lotmi_autoparts_liq_skus_v1',
         liqMeta: 'lotmi_autoparts_liq_meta_v1',
-        allOnlineStats: 'lotmi_autoparts_all_online_stats_v1'
+        allOnlineStats: 'lotmi_autoparts_all_online_stats_v1',
+        // Sync metadata & admin-only GitHub publish settings (NEVER exported!)
+        syncLastTs: 'lotmi_autoparts_last_sync_ts',
+        syncLastRev: 'lotmi_autoparts_last_sync_rev',
+        localDirtyTs: 'lotmi_autoparts_local_dirty_ts',
+        ghConfig: 'lotmi_autoparts_gh_config_v1'
       };
+      const SYNCED_LS_KEYS = new Set([
+        STORAGE_KEYS.quotaData,
+        STORAGE_KEYS.janOverrides,
+        STORAGE_KEYS.customTitles,
+        STORAGE_KEYS.customTitlesV2,
+        STORAGE_KEYS.editableCards,
+        STORAGE_KEYS.olQuota,
+        STORAGE_KEYS.customNotes,
+        STORAGE_KEYS.manualRefunds,
+        STORAGE_KEYS.liqMeta,
+        STORAGE_KEYS.allOnlineStats
+      ]);
+      let _isApplyingRemoteSync = false;
       const REP_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
       const STAR_ORDER = ['A+', 'A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -1547,6 +1675,9 @@
       }
       function safeSetLS(key, val) {
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        if (!_isApplyingRemoteSync && SYNCED_LS_KEYS.has(key) && typeof markLocalDirty === 'function') {
+          markLocalDirty(key);
+        }
       }
       function fmtMoney(v, showSign = false) {
         const n = Number(v) || 0;
@@ -1801,6 +1932,7 @@
         } catch (e) { return null; }
       }
       async function saveLiqPoolAsync(skuArray, meta) {
+        if (!_isApplyingRemoteSync && typeof markLocalDirty === 'function') markLocalDirty('liqPool');
         state.liqMeta = meta;
         safeSetLS(STORAGE_KEYS.liqMeta, meta);
         const ok = await idbSet('liq_skus', skuArray);
@@ -3207,7 +3339,7 @@
 
         const tb = document.getElementById('tbody-ol-rep');
         if (!repRows.length) {
-          tb.innerHTML = `<tr><td colspan="12" class="text-center py-6 text-slate-400">当前筛选店铺暂无 12 月新品刊登记录</td></tr>`;
+          tb.innerHTML = `<tr><td colspan="11" class="text-center py-6 text-slate-400">当前筛选店铺暂无 12 月新品刊登记录</td></tr>`;
         } else {
           tb.innerHTML = repRows.map(r => {
             const totalAccs = salesAccByRep[r.rep] || r.olAccs;
@@ -3229,7 +3361,6 @@
                 <td class="text-right tabular-nums">${fmtNum(r.sold30)} <span class="text-slate-400">/</span> <span class="font-semibold">${fmtPct(soldRate, 2)}</span></td>
                 <td class="text-right tabular-nums">${fmtPct(aaRate, 2)}</td>
                 <td class="text-right tabular-nums bg-blue-50/30 font-medium">${fmtNum(qr.totalRem)}</td>
-                <td class="bg-blue-50/30">${renderUtilBar(qr.platformUsed, qr.dailyMax)}</td>
               </tr>
             `;
           }).join('') + `
@@ -3245,7 +3376,6 @@
               <td class="text-right tabular-nums">${fmtNum(totSold)} / ${fmtPct(totLinks ? totSold / totLinks : 0, 2)}</td>
               <td class="text-right tabular-nums">${fmtPct(totLinks ? totAA / totLinks : 0, 2)}</td>
               <td class="text-right tabular-nums">${fmtNum(totQRem)}</td>
-              <td>${renderUtilBar(totQUsed, totQMax)}</td>
             </tr>
           `;
         }
@@ -3290,7 +3420,6 @@
             <td class="text-right tabular-nums">${fmtPct(s.links ? s.starAA / s.links : 0, 2)}</td>
             <td class="text-right tabular-nums bg-blue-50/20">${q ? fmtNum(q.totalRem) : '<span class="text-slate-400">无</span>'}</td>
             <td class="text-right tabular-nums bg-blue-50/20 text-xs">${q ? `<span class="font-bold">${fmtNum(q.platformUsed)}</span> <span class="text-slate-400">/</span> ${fmtNum(q.dailyMax)}` : '<span class="text-slate-400">无额度数据</span>'}</td>
-            <td class="bg-blue-50/20">${q ? renderUtilBar(q.platformUsed, q.dailyMax) : '<span class="text-slate-400">-</span>'}</td>
           </tr>`;
         }).join('');
       }
@@ -4785,6 +4914,7 @@
         populateFilterDropdowns();
         setLoading(false);
         renderAll(true);
+        if (!_isApplyingRemoteSync && typeof markLocalDirty === 'function') markLocalDirty('sales');
         showToast(`极速导入完成（${(elapsedMs / 1000).toFixed(2)}s）：${fmtNum(newRecords.length)} 笔订单，新登基准月已切至 ${topMonth}`, 'success');
       }
 
@@ -5430,7 +5560,37 @@
           document.getElementById('btn-toggle-ol-stores').textContent = state.olShowStores ? '收起店铺明细 ▴' : '展开 40 个店铺刊登明细 ▾';
         });
         document.getElementById('ol-store-search').addEventListener('input', debounce(() => renderOnlineListings(), 120));
-        document.getElementById('btn-restore-daily').addEventListener('click', () => {
+        document.getElementById('btn-save-sync-url').addEventListener('click', () => {
+          const val = document.getElementById('input-sync-url').value.trim();
+          safeSetLS(STORAGE_KEYS.syncUrl, val);
+          tryFetchRemoteSync(true);
+        });
+        document.getElementById('btn-check-remote-sync').addEventListener('click', () => tryFetchRemoteSync(true));
+        document.getElementById('btn-export-sync-json').addEventListener('click', exportSyncJson);
+        document.getElementById('btn-export-sync-html').addEventListener('click', exportSyncedHtml);
+        document.getElementById('input-sync-url').value = safeGetLS(STORAGE_KEYS.syncUrl, '');
+        // v3.9 GitHub direct publish & header quick-sync controls
+        loadGhConfigToUI();
+        document.getElementById('btn-save-gh-config')?.addEventListener('click', () => {
+          const cfg = saveGhConfigFromUI();
+          showToast(cfg.token ? '已保存发布配置（Token 仅存本机，可点击「立即发布到线上」测试）' : '已保存仓库信息（未填写 Token，可使用手动导出 JSON）', 'success');
+        });
+        document.getElementById('btn-clear-gh-token')?.addEventListener('click', () => {
+          const cfg = getGhConfig();
+          cfg.token = '';
+          safeSetLS(STORAGE_KEYS.ghConfig, cfg);
+          const tkEl = document.getElementById('input-gh-token');
+          if (tkEl) tkEl.value = '';
+          showToast('已清除本机保存的 GitHub Token', 'info');
+        });
+        document.getElementById('chk-auto-publish')?.addEventListener('change', () => saveGhConfigFromUI());
+        document.getElementById('btn-publish-now')?.addEventListener('click', () => { saveGhConfigFromUI(); publishToGithub(true); });
+        document.getElementById('btn-banner-publish')?.addEventListener('click', () => publishToGithub(true));
+        document.getElementById('btn-hdr-publish')?.addEventListener('click', () => publishToGithub(true));
+        document.getElementById('btn-hdr-pull')?.addEventListener('click', () => tryFetchRemoteSync(true));
+        document.getElementById('hdr-sync-status')?.addEventListener('click', () => switchTab('import'));
+
+                document.getElementById('btn-restore-daily').addEventListener('click', () => {
           state.dailyCosts = decodeDailyCosts(rawDailyEmbedded);
         state.onlineListings = rawOnlineEmbedded;
         const savedQ = safeGetLS(STORAGE_KEYS.olQuota, 1500);
@@ -5439,6 +5599,7 @@
           state.dailyMeta = { sourceFile: rawDailyEmbedded.sourceFile, totalRows: rawDailyEmbedded.totalRows };
           state.dailyVersion++;
           renderAll(true);
+          if (!_isApplyingRemoteSync && typeof markLocalDirty === 'function') markLocalDirty('dailyCosts');
           showToast('已恢复内置 12 月每日费用明细', 'success');
         });
         bindDropZone('drop-liq', 'input-liq-file', handleLiqFile);
@@ -5480,6 +5641,541 @@
         });
       }
 
+      // ==================== LIVE SYNC v3.9 (FULL-STATE + GITHUB DIRECT AUTO-PUBLISH) ====================
+      const DEFAULT_GH_CONFIG = {
+        owner: 'zhongweilin692-jpg',
+        repo: 'SJKB',
+        branch: 'main',
+        path: 'lotmi_data_sync.json',
+        editor: '',
+        token: '',
+        autoPublish: true
+      };
+      let _autoPublishTimer = null;
+      let _isPublishing = false;
+      let _pendingPublishAfterCurrent = false;
+
+      function getGhConfig() {
+        const saved = safeGetLS(STORAGE_KEYS.ghConfig, null);
+        return { ...DEFAULT_GH_CONFIG, ...(saved && typeof saved === 'object' ? saved : {}) };
+      }
+
+      function saveGhConfigFromUI() {
+        const cfg = {
+          owner: (document.getElementById('input-gh-owner')?.value || '').trim() || DEFAULT_GH_CONFIG.owner,
+          repo: (document.getElementById('input-gh-repo')?.value || '').trim() || DEFAULT_GH_CONFIG.repo,
+          branch: (document.getElementById('input-gh-branch')?.value || '').trim() || DEFAULT_GH_CONFIG.branch,
+          path: (document.getElementById('input-gh-path')?.value || '').trim().replace(/^\/+/, '') || DEFAULT_GH_CONFIG.path,
+          editor: (document.getElementById('input-gh-editor')?.value || '').trim(),
+          token: (document.getElementById('input-gh-token')?.value || '').trim(),
+          autoPublish: Boolean(document.getElementById('chk-auto-publish')?.checked)
+        };
+        safeSetLS(STORAGE_KEYS.ghConfig, cfg);
+        refreshDirtyUI();
+        return cfg;
+      }
+
+      function loadGhConfigToUI() {
+        const cfg = getGhConfig();
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('input-gh-owner', cfg.owner);
+        setVal('input-gh-repo', cfg.repo);
+        setVal('input-gh-branch', cfg.branch);
+        setVal('input-gh-path', cfg.path);
+        setVal('input-gh-editor', cfg.editor);
+        setVal('input-gh-token', cfg.token);
+        const chk = document.getElementById('chk-auto-publish');
+        if (chk) chk.checked = !!cfg.autoPublish;
+      }
+
+      function getEffectiveSyncUrl() {
+        const saved = safeGetLS(STORAGE_KEYS.syncUrl, '');
+        return (saved && typeof saved === 'string' && saved.trim()) ? saved.trim() : 'https://zhongweilin692-jpg.github.io/SJKB/lotmi_data_sync.json';
+      }
+
+      function getRawGithubFallbackUrl() {
+        const cfg = getGhConfig();
+        if (cfg.owner && cfg.repo && cfg.branch && cfg.path) {
+          return `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${cfg.path.split('/').map(encodeURIComponent).join('/')}`;
+        }
+        return '';
+      }
+
+      function refreshDirtyUI() {
+        const dirtyTs = safeGetLS(STORAGE_KEYS.localDirtyTs, 0) || 0;
+        const isDirty = dirtyTs > 0;
+        const btnHdr = document.getElementById('btn-hdr-publish');
+        const lblHdr = document.getElementById('btn-hdr-publish-label');
+        const banner = document.getElementById('sync-dirty-banner');
+        if (btnHdr) {
+          btnHdr.classList.toggle('hidden', !isDirty);
+          if (lblHdr) lblHdr.textContent = _isPublishing ? '发布中...' : '发布修改到线上';
+          btnHdr.disabled = _isPublishing;
+        }
+        if (banner) banner.classList.toggle('hidden', !isDirty);
+        if (isDirty && !_isPublishing) {
+          setSyncStatus('有本地修改未发布', false);
+        }
+      }
+
+      function markLocalDirty() {
+        if (_isApplyingRemoteSync) return;
+        const now = Date.now();
+        try { localStorage.setItem(STORAGE_KEYS.localDirtyTs, JSON.stringify(now)); } catch (_) {}
+        refreshDirtyUI();
+        const cfg = getGhConfig();
+        if (cfg.token && cfg.autoPublish) {
+          if (_autoPublishTimer) clearTimeout(_autoPublishTimer);
+          _autoPublishTimer = setTimeout(() => {
+            publishToGithub(false);
+          }, 2500);
+        }
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        const chunkSize = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function buildCompactDatasetFromRecords(records, meta) {
+        const enc = (vals) => {
+          const uniq = [...new Set(vals)].sort();
+          const m = new Map(uniq.map((v, i) => [v, i]));
+          return { dict: uniq, codes: vals.map(v => m.get(v)) };
+        };
+        const acc = enc(records.map(r => r.acc));
+        const rep = enc(records.map(r => r.rep));
+        const spu = enc(records.map(r => r.spu));
+        const dev = enc(records.map(r => r.devYm));
+        const pay = enc(records.map(r => r.payDay));
+        const star = enc(records.map(r => r.star));
+        const cat1 = enc(records.map(r => r.cat1));
+        const attr = enc(records.map(r => r.attr));
+        const stat = enc(records.map(r => r.stat));
+        const src = enc(records.map(r => r.src));
+        const ost = enc(records.map(r => r.ost));
+        const rows = records.map((r, i) => [
+          acc.codes[i], rep.codes[i], r.sku, spu.codes[i], dev.codes[i], pay.codes[i],
+          +r.gmv.toFixed(2), +r.gp.toFixed(2), +r.costBi.toFixed(2), r.qty,
+          +r.refund.toFixed(2), +r.ads.toFixed(2), +r.origP.toFixed(2), +r.saleP.toFixed(2), +r.promoP.toFixed(2),
+          star.codes[i], cat1.codes[i], attr.codes[i], stat.codes[i], src.codes[i], ost.codes[i], r.isRef ? 1 : 0
+        ]);
+        return {
+          meta: { ...meta, totalRows: records.length },
+          dicts: {
+            acc: acc.dict, rep: rep.dict, spu: spu.dict, dev: dev.dict, pay: pay.dict,
+            star: star.dict, cat1: cat1.dict, attr: attr.dict, stat: stat.dict, src: src.dict, ost: ost.dict
+          },
+          rows
+        };
+      }
+
+      function buildDailyPayload() {
+        return {
+          sourceFile: state.dailyMeta.sourceFile || '每日明细',
+          totalRows: state.dailyCosts.length,
+          rows: state.dailyCosts.map(d => [
+            d.day, d.rep, +d.rev.toFixed(2), +d.gpDaily.toFixed(2), +d.netDaily.toFixed(2),
+            +d.refund.toFixed(2), +d.promoOnline.toFixed(2), +d.whFee.toFixed(2), +d.fxLoss.toFixed(2), +d.acqFee.toFixed(2)
+          ])
+        };
+      }
+
+      function readCustomTitlesV2LS() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.customTitlesV2) || '{}') || {}; } catch (_) { return {}; }
+      }
+
+      function buildSyncSnapshotObject() {
+        const cfg = getGhConfig();
+        const prevRev = Number(safeGetLS(STORAGE_KEYS.syncLastRev, 0)) || 0;
+        const nextRev = prevRev + 1;
+        return {
+          appVersion: APP_VERSION,
+          syncRev: nextRev,
+          updatedAt: new Date().toISOString(),
+          updatedBy: cfg.editor || '',
+          settings: {
+            netMode: state.netMode,
+            liqRule: state.liqRule,
+            targetMonth: state.filters.targetMonth,
+            manualRefunds: state.manualRefunds,
+            janParams: state.janParams,
+            olQuotaPerStore: state.olQuotaPerStore
+          },
+          uiEdits: {
+            customNotes: state.customNotes || safeGetLS(STORAGE_KEYS.customNotes, {}) || {},
+            customTitles: safeGetLS(STORAGE_KEYS.customTitles, {}) || {},
+            customTitlesV2: readCustomTitlesV2LS(),
+            staticCards: safeGetLS(STORAGE_KEYS.editableCards, {}) || {},
+            janOverrides: state.janOverrides || safeGetLS(STORAGE_KEYS.janOverrides, {}) || {},
+            quotaData: { days: state.quotaDays, inputs: state.quotaInputs || {} }
+          },
+          allOnlineStats: state.allOnlineStats || safeGetLS(STORAGE_KEYS.allOnlineStats, null),
+          liqPool: {
+            meta: state.liqMeta,
+            skus: [...state.liqSet]
+          },
+          sales: buildCompactDatasetFromRecords(state.records, state.dataset.meta || {}),
+          dailyCosts: buildDailyPayload()
+        };
+      }
+
+      function applyEditableDOMFromStorage() {
+        // 1) customTitlesV2 (header h1, main h2, main h3)
+        const titlesV2 = readCustomTitlesV2LS();
+        document.querySelectorAll('header h1, main h2, main h3').forEach((el, idx) => {
+          const tk = el.id ? ('id_' + el.id) : ('h_' + idx);
+          if (!el.dataset.defaultText) el.dataset.defaultText = el.textContent.trim();
+          el.textContent = (titlesV2 && typeof titlesV2[tk] === 'string' && titlesV2[tk].trim())
+            ? titlesV2[tk]
+            : el.dataset.defaultText;
+        });
+        // 2) customTitles (data-editable-key subtitles & headings)
+        const titlesV1 = safeGetLS(STORAGE_KEYS.customTitles, {}) || {};
+        document.querySelectorAll('[data-editable-key]').forEach(el => {
+          const k = el.getAttribute('data-editable-key');
+          if (!el.dataset.defaultText) el.dataset.defaultText = el.textContent;
+          if (titlesV1 && typeof titlesV1[k] === 'string' && titlesV1[k].trim()) {
+            el.textContent = titlesV1[k];
+            el.setAttribute('data-edited', '1');
+          } else {
+            el.textContent = el.dataset.defaultText;
+            el.removeAttribute('data-edited');
+          }
+        });
+        // 3) staticCards (破局01-04 & W1-W4)
+        const cards = safeGetLS(STORAGE_KEYS.editableCards, {}) || {};
+        document.querySelectorAll('.editable-card[data-card-key]').forEach(el => {
+          const k = el.getAttribute('data-card-key');
+          if (typeof el.dataset.defaultCardHtml === 'undefined') el.dataset.defaultCardHtml = el.innerHTML;
+          el.innerHTML = (cards && typeof cards[k] === 'string') ? cards[k] : el.dataset.defaultCardHtml;
+        });
+      }
+
+      async function applySyncSnapshotObject(snap, sourceUrlLabel) {
+        _isApplyingRemoteSync = true;
+        try {
+          if (snap.sales && Array.isArray(snap.sales.rows) && snap.sales.dicts) {
+            state.dataset = snap.sales;
+            state.records = decodeDataset(snap.sales);
+            state.dataVersion++;
+          }
+          if (snap.dailyCosts && Array.isArray(snap.dailyCosts.rows)) {
+            state.dailyCosts = decodeDailyCosts(snap.dailyCosts);
+            state.dailyMeta = { sourceFile: snap.dailyCosts.sourceFile || '同步每日明细', totalRows: state.dailyCosts.length };
+            state.dailyVersion++;
+          }
+          if (snap.liqPool && Array.isArray(snap.liqPool.skus)) {
+            state.liqSet = new Set(snap.liqPool.skus.map(normSku).filter(Boolean));
+            state.liqMeta = snap.liqPool.meta || { source: '云端同步销库池', count: state.liqSet.size };
+            state.liqVersion++;
+            try { await idbSet('liq_skus', [...state.liqSet]); } catch (_) {}
+            try { localStorage.setItem(STORAGE_KEYS.liqMeta, JSON.stringify(state.liqMeta)); } catch (_) {}
+          }
+          if (snap.allOnlineStats !== undefined) {
+            state.allOnlineStats = snap.allOnlineStats;
+            state.allOnlineVersion++;
+            try {
+              if (snap.allOnlineStats) localStorage.setItem(STORAGE_KEYS.allOnlineStats, JSON.stringify(snap.allOnlineStats));
+              else localStorage.removeItem(STORAGE_KEYS.allOnlineStats);
+            } catch (_) {}
+          }
+          if (snap.settings) {
+            if (snap.settings.netMode) {
+              state.netMode = snap.settings.netMode;
+              const nmEl = document.getElementById('f-net-mode');
+              if (nmEl) nmEl.value = state.netMode;
+            }
+            if (snap.settings.liqRule) {
+              state.liqRule = snap.settings.liqRule;
+              const lrEl = document.getElementById('f-liq-rule');
+              if (lrEl) lrEl.value = state.liqRule;
+            }
+            if (snap.settings.targetMonth) state.filters.targetMonth = snap.settings.targetMonth;
+            if (snap.settings.manualRefunds && typeof snap.settings.manualRefunds === 'object') {
+              state.manualRefunds = snap.settings.manualRefunds;
+              state.refundVersion++;
+              try { localStorage.setItem(STORAGE_KEYS.manualRefunds, JSON.stringify(state.manualRefunds)); } catch (_) {}
+            }
+            if (snap.settings.janParams) {
+              state.janParams = { ...state.janParams, ...snap.settings.janParams };
+              const gEl = document.getElementById('jan-gmv-growth');
+              const rEl = document.getElementById('jan-refund-target');
+              const nEl = document.getElementById('jan-new-target');
+              if (gEl) gEl.value = state.janParams.gmvGrowth;
+              if (rEl) rEl.value = state.janParams.refundTarget;
+              if (nEl) nEl.value = state.janParams.newShareTarget;
+            }
+            if (typeof snap.settings.olQuotaPerStore === 'number' && snap.settings.olQuotaPerStore > 0) {
+              state.olQuotaPerStore = snap.settings.olQuotaPerStore;
+              try { localStorage.setItem(STORAGE_KEYS.olQuota, JSON.stringify(state.olQuotaPerStore)); } catch (_) {}
+            }
+          }
+          if (snap.uiEdits && typeof snap.uiEdits === 'object') {
+            if (snap.uiEdits.customNotes && typeof snap.uiEdits.customNotes === 'object') {
+              state.customNotes = snap.uiEdits.customNotes;
+              try { localStorage.setItem(STORAGE_KEYS.customNotes, JSON.stringify(state.customNotes)); } catch (_) {}
+            }
+            if (snap.uiEdits.customTitles && typeof snap.uiEdits.customTitles === 'object') {
+              try { localStorage.setItem(STORAGE_KEYS.customTitles, JSON.stringify(snap.uiEdits.customTitles)); } catch (_) {}
+            }
+            if (snap.uiEdits.customTitlesV2 && typeof snap.uiEdits.customTitlesV2 === 'object') {
+              try { localStorage.setItem(STORAGE_KEYS.customTitlesV2, JSON.stringify(snap.uiEdits.customTitlesV2)); } catch (_) {}
+            }
+            if (snap.uiEdits.staticCards && typeof snap.uiEdits.staticCards === 'object') {
+              try { localStorage.setItem(STORAGE_KEYS.editableCards, JSON.stringify(snap.uiEdits.staticCards)); } catch (_) {}
+            }
+            if (snap.uiEdits.janOverrides && typeof snap.uiEdits.janOverrides === 'object') {
+              state.janOverrides = snap.uiEdits.janOverrides;
+              try { localStorage.setItem(STORAGE_KEYS.janOverrides, JSON.stringify(state.janOverrides)); } catch (_) {}
+            }
+            if (snap.uiEdits.quotaData && typeof snap.uiEdits.quotaData === 'object') {
+              if (snap.uiEdits.quotaData.days) state.quotaDays = Number(snap.uiEdits.quotaData.days) || 27;
+              if (snap.uiEdits.quotaData.inputs) state.quotaInputs = snap.uiEdits.quotaData.inputs;
+              try { localStorage.setItem(STORAGE_KEYS.quotaData, JSON.stringify({ days: state.quotaDays, inputs: state.quotaInputs })); } catch (_) {}
+            }
+          }
+          if (snap.appVersion && snap.appVersion !== APP_VERSION) {
+            const dot = document.getElementById('update-red-dot');
+            if (dot) dot.classList.remove('hidden');
+          }
+          const remoteTs = snap.updatedAt ? Date.parse(snap.updatedAt) : Date.now();
+          try {
+            localStorage.setItem(STORAGE_KEYS.syncLastTs, JSON.stringify(remoteTs || Date.now()));
+            if (snap.syncRev) localStorage.setItem(STORAGE_KEYS.syncLastRev, JSON.stringify(Number(snap.syncRev)));
+            localStorage.setItem(STORAGE_KEYS.localDirtyTs, JSON.stringify(0));
+          } catch (_) {}
+
+          populateFilterDropdowns();
+          renderAll(true);
+          applyEditableDOMFromStorage();
+          refreshDirtyUI();
+
+          const ts = snap.updatedAt ? new Date(snap.updatedAt).toLocaleString('zh-CN') : '刚刚';
+          const byTxt = snap.updatedBy ? ` · 更新人：${snap.updatedBy}` : '';
+          setSyncStatus(`已同步 ${ts}`, true);
+          const infoEl = document.getElementById('sync-last-info');
+          if (infoEl) {
+            infoEl.textContent = `最近同步成功：${ts}${byTxt} · 订单 ${fmtNum(state.records.length)} 笔 · 销库 ${fmtNum(state.liqSet.size)} SKU · 来源 ${sourceUrlLabel}`;
+          }
+        } finally {
+          _isApplyingRemoteSync = false;
+        }
+      }
+
+      function setSyncStatus(label, isOk = false) {
+        const hdr = document.getElementById('hdr-sync-status');
+        const badge = document.getElementById('sync-panel-badge');
+        if (hdr) {
+          hdr.textContent = `同步：${label}`;
+          hdr.className = isOk
+            ? 'text-emerald-300 font-medium cursor-pointer hover:underline'
+            : (label.includes('未发布') ? 'text-amber-300 font-semibold cursor-pointer hover:underline' : 'text-slate-300 font-medium cursor-pointer hover:underline');
+        }
+        if (badge) {
+          badge.textContent = label;
+          badge.className = isOk
+            ? 'badge bg-emerald-100 text-emerald-700'
+            : (label.includes('未发布') ? 'badge bg-amber-100 text-amber-800' : 'badge bg-blue-100 text-blue-800');
+        }
+      }
+
+      async function fetchBestRemoteSnapshot() {
+        const primaryUrl = getEffectiveSyncUrl();
+        const rawUrl = getRawGithubFallbackUrl();
+        const candidates = [primaryUrl];
+        if (rawUrl && rawUrl !== primaryUrl && !safeGetLS(STORAGE_KEYS.syncUrl, '')) {
+          candidates.unshift(rawUrl); // Raw updates within seconds after commit (before Pages rebuild finishes)
+        }
+        let best = null;
+        let bestUrl = '';
+        let lastErr = null;
+        for (const url of candidates) {
+          if (location.protocol === 'file:' && url.startsWith('./')) continue;
+          const sep = url.includes('?') ? '&' : '?';
+          try {
+            const resp = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const snap = await resp.json();
+            if (!snap || typeof snap !== 'object') continue;
+            const ts = snap.updatedAt ? Date.parse(snap.updatedAt) : 0;
+            const rev = Number(snap.syncRev) || 0;
+            const bestTs = best && best.updatedAt ? Date.parse(best.updatedAt) : 0;
+            const bestRev = best ? (Number(best.syncRev) || 0) : -1;
+            if (!best || ts > bestTs || (ts === bestTs && rev > bestRev)) {
+              best = snap;
+              bestUrl = url;
+            }
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        if (!best && lastErr) throw lastErr;
+        return best ? { snap: best, url: bestUrl } : null;
+      }
+
+      async function tryFetchRemoteSync(manual = false) {
+        const url = getEffectiveSyncUrl();
+        if (!manual && location.protocol === 'file:' && url.startsWith('./')) return;
+        const dirtyTs = safeGetLS(STORAGE_KEYS.localDirtyTs, 0) || 0;
+        if (!manual && dirtyTs > 0) {
+          refreshDirtyUI();
+          return;
+        }
+        try {
+          const res = await fetchBestRemoteSnapshot();
+          if (!res) return;
+          const { snap, url: hitUrl } = res;
+          const remoteTs = snap.updatedAt ? Date.parse(snap.updatedAt) : 0;
+          const lastTs = safeGetLS(STORAGE_KEYS.syncLastTs, 0) || 0;
+          const remoteRev = Number(snap.syncRev) || 0;
+          const lastRev = safeGetLS(STORAGE_KEYS.syncLastRev, 0) || 0;
+
+          if (!manual && lastTs && remoteTs <= lastTs && remoteRev <= lastRev) {
+            return;
+          }
+          await applySyncSnapshotObject(snap, hitUrl);
+          if (manual) {
+            const ts = snap.updatedAt ? new Date(snap.updatedAt).toLocaleString('zh-CN') : '刚刚';
+            showToast(`已同步线上最新内容（${ts}）`, 'success');
+          }
+        } catch (err) {
+          if (manual) {
+            setSyncStatus('同步未命中', false);
+            showToast(`拉取远程同步文件失败：${err.message}（若尚未发布，请先在同步面板发布一次）`, 'warn');
+          }
+        }
+      }
+
+      async function publishToGithub(manual = true) {
+        const cfg = getGhConfig();
+        if (!cfg.token) {
+          if (manual) {
+            switchTab('import');
+            showToast('请先填写你的 GitHub Token（仅保存于本机），或点击「手动导出 lotmi_data_sync.json」上传覆盖', 'warn');
+            setTimeout(() => document.getElementById('input-gh-token')?.focus(), 150);
+          }
+          return false;
+        }
+        if (_isPublishing) {
+          _pendingPublishAfterCurrent = true;
+          return false;
+        }
+        _isPublishing = true;
+        refreshDirtyUI();
+        setSyncStatus('正在发布到线上...', false);
+
+        try {
+          const apiPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+          const baseApi = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${apiPath}`;
+          const headers = {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          };
+
+          // 1. Get existing file SHA if present
+          let sha = undefined;
+          const getResp = await fetch(`${baseApi}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, {
+            method: 'GET',
+            headers,
+            cache: 'no-store'
+          });
+          if (getResp.ok) {
+            const meta = await getResp.json();
+            if (meta && meta.sha) sha = meta.sha;
+          } else if (getResp.status !== 404) {
+            const errBody = await getResp.text().catch(() => '');
+            throw new Error(`读取线上文件失败 HTTP ${getResp.status} ${errBody.slice(0, 120)}`);
+          }
+
+          // 2. Build full-state JSON (NEVER contains ghConfig / token!)
+          const snap = buildSyncSnapshotObject();
+          const jsonStr = JSON.stringify(snap);
+          const contentB64 = utf8ToBase64(jsonStr);
+          const byLabel = cfg.editor ? ` by ${cfg.editor}` : '';
+          const body = {
+            message: `Lotmi sync rev ${snap.syncRev}${byLabel} (${new Date().toLocaleString('zh-CN')})`,
+            content: contentB64,
+            branch: cfg.branch
+          };
+          if (sha) body.sha = sha;
+
+          const putResp = await fetch(baseApi, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(body)
+          });
+          if (!putResp.ok) {
+            const errBody = await putResp.text().catch(() => '');
+            throw new Error(`发布失败 HTTP ${putResp.status} ${errBody.slice(0, 160)}`);
+          }
+
+          const remoteTs = Date.parse(snap.updatedAt) || Date.now();
+          try {
+            localStorage.setItem(STORAGE_KEYS.syncLastTs, JSON.stringify(remoteTs));
+            localStorage.setItem(STORAGE_KEYS.syncLastRev, JSON.stringify(snap.syncRev));
+            localStorage.setItem(STORAGE_KEYS.localDirtyTs, JSON.stringify(0));
+          } catch (_) {}
+
+          const ts = new Date(snap.updatedAt).toLocaleString('zh-CN');
+          setSyncStatus(`已发布 ${ts}`, true);
+          const infoEl = document.getElementById('sync-last-info');
+          if (infoEl) {
+            infoEl.textContent = `最近发布成功：${ts}${cfg.editor ? ' · 修改人：' + cfg.editor : ''} · 版本 #${snap.syncRev} · 对方刷新页面即可看到最新内容`;
+          }
+          if (manual) showToast(`已成功发布到线上！其他人刷新网页即可看到（#${snap.syncRev}）`, 'success');
+          return true;
+        } catch (err) {
+          setSyncStatus('发布失败（保留本地）', false);
+          showToast(`发布到 GitHub 失败：${err.message}`, 'error');
+          return false;
+        } finally {
+          _isPublishing = false;
+          refreshDirtyUI();
+          if (_pendingPublishAfterCurrent) {
+            _pendingPublishAfterCurrent = false;
+            setTimeout(() => publishToGithub(false), 600);
+          }
+        }
+      }
+
+      function exportSyncJson() {
+        const snap = buildSyncSnapshotObject();
+        const blob = new Blob([JSON.stringify(snap)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'lotmi_data_sync.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        try {
+          localStorage.setItem(STORAGE_KEYS.syncLastRev, JSON.stringify(snap.syncRev));
+        } catch (_) {}
+        showToast('已导出全量 lotmi_data_sync.json（含所有编辑文字/卡片/目标/数据，不含任何Token）！覆盖上传后他人刷新即同步', 'success');
+      }
+
+      function exportSyncedHtml() {
+        const salesJson = JSON.stringify(buildCompactDatasetFromRecords(state.records, state.dataset.meta || {})).replace(/<\/script>/g, '<\\/script>');
+        const dailyJson = JSON.stringify(buildDailyPayload()).replace(/<\/script>/g, '<\\/script>');
+        let out = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        out = out.replace(/(<script id="embedded-data" type="application\/json">)[\s\S]*?(<\/script>)/, `$1${salesJson}$2`);
+        out = out.replace(/(<script id="embedded-daily-costs" type="application\/json">)[\s\S]*?(<\/script>)/, `$1${dailyJson}$2`);
+        const blob = new Blob([out], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lotmi_autoparts_sales_dashboard_${APP_VERSION}_synced.html`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`已导出单文件同步版 HTML（含当前最新数据）`, 'success');
+      }
+
       // ==================== BOOT ====================
       function initEditableAllTitles() {
         const key = 'lotmi_autoparts_custom_titles_v2';
@@ -5513,6 +6209,7 @@
               showToast('标题已保存', 'success');
             }
             try { localStorage.setItem(key, JSON.stringify(cur)); } catch (_) {}
+            if (!_isApplyingRemoteSync && typeof markLocalDirty === 'function') markLocalDirty();
           });
         });
       }
@@ -5633,10 +6330,16 @@
         initEditableAllTitles();
         initUniversalTables();
         checkVersionBadge();
-        loadSavedState();
+        loadSavedState().then(() => tryFetchRemoteSync(false));
         probeRemoteVersion(true);
-        setInterval(() => probeRemoteVersion(true), 60000);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) probeRemoteVersion(true); });
+        refreshDirtyUI();
+        setInterval(() => { probeRemoteVersion(true); tryFetchRemoteSync(false); }, 60000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            probeRemoteVersion(true);
+            tryFetchRemoteSync(false);
+          }
+        });
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
       else boot();
