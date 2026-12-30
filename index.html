@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v4.4</title>
+  <title>Lotmi-汽配组销售数据分析 v4.5</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -228,7 +228,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v4.4</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v4.5</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -1427,7 +1427,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v4.4</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v4.5</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1506,11 +1506,12 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v4.4';
+      const APP_VERSION = 'v4.5';
       const APP_BUILD_DATE = '2026-12-29';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
       const APP_CHANGELOG = [
+        { ver: 'v4.5', date: '2026-12-30', notes: '修复导入新数据后刷新回退到内置数据的问题：一旦导入新的「卖出记录」或「OZON账号每日明细」，将持久化写入本机 IndexedDB，刷新后优先且仅加载用户已导入的新数据（不再混用或回退至内置数据），也不再被自动远程旧同步包覆盖；点击「恢复内置数据」可随时重置。' },
         { ver: 'v4.4', date: '2026-12-30', notes: '移除店铺级(44店)额度与上新明细冗余表格；修复导入「全量在线列表」后因变量声明顺序及状态名错配导致界面不更新的 Bug；同步面板新增 GitHub Token 一键直传发布（与只读拉取地址清晰分离）。' },
         { ver: 'v4.3', date: '2026-12-29', notes: '彻底修复三大问题：① 修复刷新后「1月目标拆解表」与全局参数被远程旧同步包覆盖及首屏未同步加载的问题（改为同步读缓存+IndexedDB双备份）；② 修复刷新后「销库清理池」被空远程 liqPool.skus=[] 清空导致需重导的根因（严禁空远程数组覆盖本地已导销库池，元数据双存 IndexedDB）；③ 重构「全量在线链接表」导入引擎（页面按钮直接拉起文件选择，支持无BOM UTF-16、RFC-4180 引号内换行完整解析，并自动支持按「账号简称/店铺」反查「管理销售」归属，同时持久化到 IndexedDB）。' },
         { ver: 'v4.2', date: '2026-12-29', notes: '彻底修复刷新后品类组闪现变0的根因（阻止旧版远程 lotmi_data_sync.json 覆盖新版内置数据，并自动补全缺失的星耀一级分类）；品类组 GMV 与占比分布图升级为清晰折线图；加固第二页在线刊登表渲染空值保护与容错，杜绝白屏/空白表。' },
@@ -1623,6 +1624,8 @@
         olQuotaPerStore: 1500,
         olShowStores: false,
         customNotes: {},
+        hasCustomSales: false,
+        hasCustomDaily: false,
         dataVersion: 1,
         dailyVersion: 1,
         liqVersion: 0,
@@ -2080,6 +2083,28 @@
 
       async function loadSavedState() {
         let changed = false;
+        // Restore user-imported custom sales dataset from IndexedDB (overrides built-in completely!)
+        const savedSales = await idbGet('sales_dataset_custom');
+        if (savedSales && Array.isArray(savedSales.rows) && savedSales.rows.length && savedSales.dicts) {
+          state.dataset = savedSales;
+          state.records = decodeDataset(savedSales);
+          state.hasCustomSales = true;
+          state.dataVersion++;
+          if (savedSales.meta && savedSales.meta.defaultMonth) {
+            state.filters.targetMonth = savedSales.meta.defaultMonth;
+          }
+          populateFilterDropdowns();
+          changed = true;
+        }
+        // Restore user-imported custom daily costs from IndexedDB (overrides built-in completely!)
+        const savedDaily = await idbGet('daily_costs_custom');
+        if (savedDaily && Array.isArray(savedDaily.rows) && savedDaily.rows.length) {
+          state.dailyCosts = decodeDailyCosts(savedDaily);
+          state.dailyMeta = { sourceFile: savedDaily.sourceFile || '已导入每日明细', totalRows: state.dailyCosts.length };
+          state.hasCustomDaily = true;
+          state.dailyVersion++;
+          changed = true;
+        }
         // Restore liquidation pool from IndexedDB (primary) or localStorage (fallback)
         let savedSkus = await idbGet('liq_skus');
         if (!Array.isArray(savedSkus) || !savedSkus.length) {
@@ -5048,11 +5073,15 @@
         state.dataset = { meta: { sourceFile: fileName, totalRows: newRecords.length, defaultMonth: topMonth } };
         state.filters = { rep: '', acc: '', targetMonth: topMonth, dateStart: '', dateEnd: '' };
         state.newSkuPage = 1; state.liqPage = 1;
+        state.hasCustomSales = true;
         state.lastImportMs = elapsedMs;
+        // Persist user's imported sales dataset to IndexedDB so refresh NEVER reverts to built-in data
+        const compactCustom = buildCompactDatasetFromRecords(newRecords, state.dataset.meta);
+        idbSet('sales_dataset_custom', compactCustom);
         populateFilterDropdowns();
         setLoading(false);
         renderAll(true);
-        showToast(`极速导入完成（${(elapsedMs / 1000).toFixed(2)}s）：${fmtNum(newRecords.length)} 笔订单，新登基准月已切至 ${topMonth}`, 'success');
+        showToast(`极速导入并保存（${(elapsedMs / 1000).toFixed(2)}s）：${fmtNum(newRecords.length)} 笔订单，刷新不会回退内置数据`, 'success');
       }
 
       function handleSalesFile(file) {
@@ -5186,9 +5215,12 @@
             if (!parsed.length) throw new Error('未找到有效的「管理销售」费用行');
             state.dailyCosts = parsed;
             state.dailyMeta = { sourceFile: file.name, totalRows: parsed.length };
+            state.hasCustomDaily = true;
             state.dailyVersion++;
+            // Persist user's imported daily costs to IndexedDB so refresh NEVER reverts to built-in data
+            idbSet('daily_costs_custom', buildDailyPayload());
             renderAll(true);
-            showToast(`已成功接入每日费用明细：${fmtNum(parsed.length)} 条（${file.name}）`, 'success');
+            showToast(`已接入并保存每日费用明细：${fmtNum(parsed.length)} 条，刷新不会回退内置数据`, 'success');
           } catch (err) {
             showToast('解析每日明细失败：' + err.message, 'error');
           }
@@ -5998,6 +6030,8 @@
         document.getElementById('input-sync-url').value = safeGetLS(STORAGE_KEYS.syncUrl, '');
 
                 document.getElementById('btn-restore-daily').addEventListener('click', () => {
+          state.hasCustomDaily = false;
+          idbSet('daily_costs_custom', null);
           state.dailyCosts = decodeDailyCosts(rawDailyEmbedded);
         state.onlineListings = rawOnlineEmbedded;
         const savedQ = safeGetLS(STORAGE_KEYS.olQuota, 1500);
@@ -6032,10 +6066,16 @@
         });
 
         document.getElementById('btn-restore-default').addEventListener('click', () => {
+          state.hasCustomSales = false;
+          state.hasCustomDaily = false;
+          idbSet('sales_dataset_custom', null);
+          idbSet('daily_costs_custom', null);
           state.dataset = rawEmbedded;
           state.records = decodeDataset(rawEmbedded);
-        state.dailyCosts = decodeDailyCosts(rawDailyEmbedded);
+          state.dailyCosts = decodeDailyCosts(rawDailyEmbedded);
+          state.dailyMeta = { sourceFile: rawDailyEmbedded.sourceFile, totalRows: rawDailyEmbedded.totalRows };
           state.dataVersion++;
+          state.dailyVersion++;
           state.filters = {
             rep: '', acc: '',
             targetMonth: rawEmbedded.meta.defaultMonth || '2026-12',
@@ -6155,6 +6195,12 @@
           const remoteIsOlder = snap.appVersion && cmpVer(snap.appVersion, APP_VERSION) < 0;
           const remoteMissingScat1 = snap.sales && snap.sales.dicts && !Array.isArray(snap.sales.dicts.scat1);
 
+          if (!manual && (state.hasCustomSales || state.hasCustomDaily)) {
+            setSyncStatus('已锁定本机导入数据（不覆盖）', true);
+            const infoEl = document.getElementById('sync-last-info');
+            if (infoEl) infoEl.textContent = '检测到您已在本机导入自定义新数据，刷新后自动跳过内置与远程旧包覆盖，如需强制拉取请点击「刷新同步」。';
+            return;
+          }
           if (!manual && remoteIsOlder) {
             // Keep newer embedded data intact; only notify silently in status bar
             setSyncStatus(`已保护新版(${APP_VERSION}) · 远程为旧版(${snap.appVersion})`, true);
