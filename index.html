@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v3.2</title>
+  <title>Lotmi-汽配组销售数据分析 v3.4</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -206,7 +206,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v3.2</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v3.4</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -624,8 +624,7 @@
                   <th class="text-right">总额度剩余</th>
                   <th class="text-right">最大在线限制</th>
                   <th class="text-right bg-blue-50/40">每日最大创建量</th>
-                  <th class="text-right bg-blue-50/40">今日平台已用</th>
-                  <th class="text-right bg-blue-50/40">今日实时使用率</th>
+
                   <th class="text-right bg-emerald-50/40">期间在线新刊量</th>
                   <th class="text-right bg-emerald-50/40">唯一新刊SKU</th>
                   <th class="text-right">活跃上新天数</th>
@@ -655,7 +654,7 @@
                   <th class="text-right">总量剩余</th>
                   <th class="text-right bg-blue-50/40">每日最大创建量</th>
                   <th class="text-right">活跃天数</th>
-                  <th class="text-right" title="公式：(每日最大创建量 × 0.7) ÷ 活跃天数">日均上新</th>
+                  <th class="text-right" title="公式：每日最大创建量 × 0.7">日均上新</th>
                   <th class="text-right bg-amber-50/50">日均额度使用率</th>
                   <th class="text-right">额度更新时间</th>
                 </tr>
@@ -716,6 +715,7 @@
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
               12月新品刊登总量与店铺额度利用率（来源：OZON平台在线列表）
+              <span class="badge bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">口径：仅12月刊登 · 开发时间11月–12月</span>
             </h2>
             <p class="text-[11px] text-slate-500 mt-0.5" id="ol-subtitle">已接入 38,259 条在线新品链接（22,388 个唯一SKU / 40 个已上新店铺），完整打通「刊登量 → 动销率 → 新登GMV」漏斗</p>
           </div>
@@ -742,7 +742,6 @@
                 <th class="text-right">30天动销/动销率</th>
                 <th class="text-right">A/A+星级占比</th>
                 <th class="text-right bg-blue-50/40">总量剩余(当前总额度)</th>
-                <th class="text-right bg-blue-50/40">已用 / 最大日刊</th>
                 <th class="text-left bg-blue-50/40" style="min-width:155px">日刊额度利用率</th>
               </tr>
             </thead>
@@ -1213,7 +1212,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v3.2</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v3.4</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1291,11 +1290,13 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v3.2';
+      const APP_VERSION = 'v3.4';
       const APP_BUILD_DATE = '2026-12-29';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
       const APP_CHANGELOG = [
+        { ver: 'v3.4', date: '2026-12-29', notes: '12月新品刊登总量与店铺额度利用率表移除「已用 / 最大日刊」列，并明确标注新登取值口径为「仅12月刊登、开发时间11月–12月」。' },
+        { ver: 'v3.3', date: '2026-12-29', notes: '组员刊登额度与上新效率汇总表移除「今日平台已用」「今日实时使用率」两列；店铺级明细「日均上新」公式修正为 每日最大创建量 × 0.7。' },
         { ver: 'v3.2', date: '2026-12-29', notes: '店铺级额度与上新明细表精简：移除「今日已用」「今日使用率」「期间新刊量」三列；「日均上新」公式调整为 (每日最大创建量 × 0.7) ÷ 活跃天数；删除未匹配店铺 OZ-PGRI（44店）。' },
         { ver: 'v3.1', date: '2026-12-29', notes: '版本号统一升级至 v3.1（同步修正顶栏与弹窗版本徽章，支持 GitHub Pages 自动红点更新检测）。' },
         { ver: 'v2.1', date: '2026-12-29', notes: '新登过程分析页新增「月额度利用率测算」模块（自动按 本月在线链接数÷截止天数=平均日刊、平均日刊×22=月刊数、月刊数÷月额度=月额度利用率 实时计算并支持本机保存）。' },
@@ -2430,8 +2431,7 @@
             <td class="text-right tabular-nums">${fmtNum(r.totalRem)}</td>
             <td class="text-right tabular-nums text-slate-500">${fmtNum(r.maxOnline)}</td>
             <td class="text-right tabular-nums bg-blue-50/30 font-semibold">${fmtNum(r.dailyCap)}</td>
-            <td class="text-right tabular-nums bg-blue-50/30">${fmtNum(r.todayUsed)}</td>
-            <td class="text-right tabular-nums bg-blue-50/30 font-semibold ${r.todayUtil >= 0.85 ? 'text-emerald-700' : 'text-slate-700'}">${fmtPct(r.todayUtil, 1)}</td>
+
             <td class="text-right tabular-nums bg-emerald-50/30 font-semibold">${fmtNum(r.listed)}</td>
             <td class="text-right tabular-nums bg-emerald-50/30">${fmtNum(r.uniqSku)}</td>
             <td class="text-right tabular-nums">${r.activeDays}</td>
@@ -2447,7 +2447,7 @@
         let accList = qRows.filter(q => q.acc !== 'OZ-PGRI').map(q => {
           const ao = byAccOnline.get(q.acc) || { cnt: 0, days: new Set() };
           const activeDays = ao.days.size;
-          const avgDay = activeDays > 0 ? (q.dailyCap * 0.7) / activeDays : 0;
+          const avgDay = q.dailyCap * 0.7;
           return {
             ...q,
             activeDays,
@@ -2847,7 +2847,7 @@
         missingEl.innerHTML = notes.join(' · ');
 
         document.getElementById('ol-subtitle').textContent =
-          `在线列表：${ol.sourceFile}（${fmtNum(ol.totalLinks)} 条链接 / ${ol.totalAccounts} 店）· 额度表：${qd.sourceFile}（${(qd.stores || []).length} 店）`;
+          `取值口径：仅统计12月刊登、开发时间为11月–12月的产品 · 在线列表：${ol.sourceFile}（${fmtNum(ol.totalLinks)} 条链接 / ${ol.totalAccounts} 店）· 额度表：${qd.sourceFile}（${(qd.stores || []).length} 店）`;
         document.getElementById('imp-ol-badge').textContent = `已加载 ${fmtNum(ol.totalLinks)} 条`;
         document.getElementById('imp-ol-meta').textContent = `当前：${ol.sourceFile}`;
 
@@ -2877,7 +2877,7 @@
 
         const tb = document.getElementById('tbody-ol-rep');
         if (!repRows.length) {
-          tb.innerHTML = `<tr><td colspan="13" class="text-center py-6 text-slate-400">当前筛选店铺暂无 12 月新品刊登记录</td></tr>`;
+          tb.innerHTML = `<tr><td colspan="12" class="text-center py-6 text-slate-400">当前筛选店铺暂无 12 月新品刊登记录</td></tr>`;
         } else {
           tb.innerHTML = repRows.map(r => {
             const totalAccs = salesAccByRep[r.rep] || r.olAccs;
@@ -2899,7 +2899,6 @@
                 <td class="text-right tabular-nums">${fmtNum(r.sold30)} <span class="text-slate-400">/</span> <span class="font-semibold">${fmtPct(soldRate, 2)}</span></td>
                 <td class="text-right tabular-nums">${fmtPct(aaRate, 2)}</td>
                 <td class="text-right tabular-nums bg-blue-50/30 font-medium">${fmtNum(qr.totalRem)}</td>
-                <td class="text-right tabular-nums bg-blue-50/30 text-xs"><span class="font-bold text-slate-800">${fmtNum(qr.platformUsed)}</span> <span class="text-slate-400">/</span> ${fmtNum(qr.dailyMax)}</td>
                 <td class="bg-blue-50/30">${renderUtilBar(qr.platformUsed, qr.dailyMax)}</td>
               </tr>
             `;
@@ -2916,7 +2915,6 @@
               <td class="text-right tabular-nums">${fmtNum(totSold)} / ${fmtPct(totLinks ? totSold / totLinks : 0, 2)}</td>
               <td class="text-right tabular-nums">${fmtPct(totLinks ? totAA / totLinks : 0, 2)}</td>
               <td class="text-right tabular-nums">${fmtNum(totQRem)}</td>
-              <td class="text-right tabular-nums text-xs">${fmtNum(totQUsed)} / ${fmtNum(totQMax)}</td>
               <td>${renderUtilBar(totQUsed, totQMax)}</td>
             </tr>
           `;
