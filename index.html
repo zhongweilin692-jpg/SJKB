@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v5.0</title>
+  <title>Lotmi-汽配组销售数据分析 v5.2</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -228,7 +228,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v5.0</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v5.2</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -1410,7 +1410,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong id="sys-card-version">v5.0</strong><br />默认浏览器本地极速计算；组长点击顶部「同步发布」后，所有数据、手动分析与口径将推送至 GitHub 同步包，同事刷新即看最新版。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong id="sys-card-version">v5.2</strong><br />默认浏览器本地极速计算；组长点击顶部「同步发布」后，所有数据、手动分析与口径将推送至 GitHub 同步包，同事刷新即看最新版。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -1432,7 +1432,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v5.0</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v5.2</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1511,7 +1511,7 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v5.0';
+      const APP_VERSION = 'v5.2';
       const APP_BUILD_DATE = '2026-12-30';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
@@ -1519,6 +1519,8 @@
         { ver: 'v5.0', date: '2026-12-30', notes: '完整修复「刊登额度与每日上新使用率」未随表四导入更新的问题：导入在线新品列表时同步重建每日上新趋势(dailyOnline)、各销售/店铺唯一新刊SKU(uniqueSkusByRep/Acc)与星级/来源统计并写入 IndexedDB 持久化；动态更新右上角「已接入店额度/在线新刊」徽标（不再写死 38,259）；导出同步版 HTML 时同步写回 quotaOnline 与 onlineListings。' },
         { ver: 'v4.9', date: '2026-12-30', notes: '修复导入表四「在线新品列表」后看板不重算与刷新丢失的问题：补齐 IndexedDB 本地持久化与启动自动恢复、改用 renderAll(true) 强制重算缓存、同步更新卡片 4 徽标/文件名，并将开发月统计改为动态跟随「新登基准月」窗口。' },
         { ver: 'v4.8', date: '2026-12-30', notes: '紧急修复：补齐构建时遗漏的 4 项内置 JSON 数据注入（上月环比基准、在线与额度、新登汇总、店铺额度），彻底解决首屏 JSON.parse 报错导致的空白/不渲染问题。' },
+        { ver: 'v5.2', date: '2026-12-30', notes: '紧急修复 v5.1 构建遗漏 4 项内置 JSON 注入（上月环比基准、在线与额度、新登汇总、店铺额度）导致首屏 JSON.parse 报错、页面灰屏/图表空白的问题，并确保后续构建自动校验无遗漏占位符。' },
+        { ver: 'v5.1', date: '2026-12-30', notes: '彻底修复「同步发布」后新开/已开链接数据遗漏问题：同步包统一优先取内存+本地最新态，拉取时按 publishedAt 时间戳强制全量刷新 state 内存、DOM 标题/分析笔记、1月目标、手填退款、销库池、额度及全量在线数据并双写 localStorage/IndexedDB，且不再被旧本地缓存拦截。' },
         { ver: 'v4.7', date: '2026-12-30', notes: '修复「系统版本与口径说明」硬编码显示 v2.9 的问题（改为动态绑定当前版本）；修复同步发布遗漏手动编辑分析/标题/1月目标/额度的缺陷；顶部新增一键「同步发布」按钮，点击即可推送完整 lotmi_data_sync.json 到 GitHub，所有人刷新即看最新数据。' },
         { ver: 'v4.5', date: '2026-12-30', notes: '修复导入新数据后刷新回退到内置数据的问题：一旦导入新的「卖出记录」或「OZON账号每日明细」，将持久化写入本机 IndexedDB，刷新后优先且仅加载用户已导入的新数据（不再混用或回退至内置数据），也不再被自动远程旧同步包覆盖；点击「恢复内置数据」可随时重置。' },
         { ver: 'v4.4', date: '2026-12-30', notes: '移除店铺级(44店)额度与上新明细冗余表格；修复导入「全量在线列表」后因变量声明顺序及状态名错配导致界面不更新的 Bug；同步面板新增 GitHub Token 一键直传发布（与只读拉取地址清晰分离）。' },
@@ -6261,6 +6263,12 @@
 
       function buildSyncSnapshotObject() {
         const nowIso = new Date().toISOString();
+        const mergedNotes = Object.assign({}, safeGetLS(STORAGE_KEYS.customNotes, {}) || {}, state.customNotes || {});
+        const mergedJanOv = Object.assign({}, safeGetLS(STORAGE_KEYS.janOverrides, {}) || {}, state.janOverrides || {});
+        const mergedTitles = safeGetLS(STORAGE_KEYS.customTitles, {}) || {};
+        const olQuotaVal = (typeof state.olQuotaPerStore === 'number' && state.olQuotaPerStore > 0)
+          ? state.olQuotaPerStore
+          : safeGetLS(STORAGE_KEYS.olQuota, 1500);
         return {
           appVersion: APP_VERSION,
           publishedAt: nowIso,
@@ -6269,12 +6277,12 @@
             netMode: state.netMode,
             liqRule: state.liqRule,
             targetMonth: state.filters.targetMonth,
-            manualRefunds: state.manualRefunds || {},
-            janParams: state.janParams || {},
-            janOverrides: safeGetLS(STORAGE_KEYS.janOverrides, null),
-            olQuota: safeGetLS(STORAGE_KEYS.olQuota, null),
-            customTitles: safeGetLS(STORAGE_KEYS.customTitles, null),
-            customNotes: safeGetLS(STORAGE_KEYS.customNotes, null)
+            manualRefunds: state.manualRefunds || safeGetLS(STORAGE_KEYS.manualRefunds, {}) || {},
+            janParams: state.janParams || safeGetLS(STORAGE_KEYS.janParams, {}) || {},
+            janOverrides: mergedJanOv,
+            olQuota: olQuotaVal,
+            customTitles: mergedTitles,
+            customNotes: mergedNotes
           },
           extraData: {
             quotaData: safeGetLS(STORAGE_KEYS.quotaData, null),
@@ -6326,10 +6334,13 @@
           const remoteIsOlder = snap.appVersion && cmpVer(snap.appVersion, APP_VERSION) < 0;
           const remoteMissingScat1 = snap.sales && snap.sales.dicts && !Array.isArray(snap.sales.dicts.scat1);
 
-          if (!manual && (state.hasCustomSales || state.hasCustomDaily)) {
+          const remotePubTime = Date.parse(snap.publishedAt || snap.updatedAt || '') || 0;
+          const localPubTime = Date.parse(safeGetLS('lotmi_autoparts_last_pub_at', '') || '') || 0;
+          const isNewerPublish = manual || (remotePubTime > localPubTime);
+          if (!isNewerPublish && (state.hasCustomSales || state.hasCustomDaily)) {
             setSyncStatus('已锁定本机导入数据（不覆盖）', true);
             const infoEl = document.getElementById('sync-last-info');
-            if (infoEl) infoEl.textContent = '检测到您已在本机导入自定义新数据，刷新后自动跳过内置与远程旧包覆盖，如需强制拉取请点击「刷新同步」。';
+            if (infoEl) infoEl.textContent = '检测到远程无更新发布包，继续保留您本机导入的数据；如组长发布了新版本，刷新即自动覆盖同步。';
             return;
           }
           if (!manual && remoteIsOlder) {
@@ -6368,9 +6379,9 @@
             state.dailyMeta = { sourceFile: snap.dailyCosts.sourceFile || '同步每日明细', totalRows: state.dailyCosts.length };
             state.dailyVersion++;
           }
-          // CRITICAL FIX: Never wipe a locally imported liquidation pool with an empty remote array!
+          // Apply remote liquidation pool when newer publish or local pool is empty (never wipe with empty remote array)
           if (snap.liqPool && Array.isArray(snap.liqPool.skus) && snap.liqPool.skus.length > 0) {
-            if (manual || state.liqSet.size === 0) {
+            if (isNewerPublish || state.liqSet.size === 0) {
               state.liqSet = new Set(snap.liqPool.skus.map(normSku).filter(Boolean));
               state.liqMeta = snap.liqPool.meta || { source: '云端同步销库池', count: state.liqSet.size };
               state.liqVersion++;
@@ -6387,40 +6398,43 @@
               document.getElementById('f-liq-rule').value = state.liqRule;
             }
             if (snap.settings.targetMonth) state.filters.targetMonth = snap.settings.targetMonth;
-            // CRITICAL FIX: Preserve user's locally saved manualRefunds & janParams during automatic background sync!
-            const hasLocalRefunds = Object.keys(safeGetLS(STORAGE_KEYS.manualRefunds, {}) || {}).length > 0;
-            if (snap.settings.manualRefunds && typeof snap.settings.manualRefunds === 'object' && (manual || !hasLocalRefunds)) {
-              if (Object.keys(snap.settings.manualRefunds).length > 0 || manual) {
+            // v5.1: Single-source-of-truth sync — apply ALL published fields to state.*, localStorage, IndexedDB & live DOM!
+            const shouldApplyRemoteEdits = isNewerPublish;
+            if (shouldApplyRemoteEdits) {
+              if (snap.settings.manualRefunds && typeof snap.settings.manualRefunds === 'object') {
                 state.manualRefunds = snap.settings.manualRefunds;
+                safeSetLS(STORAGE_KEYS.manualRefunds, state.manualRefunds);
                 state.refundVersion++;
               }
-            }
-            const hasLocalJanParams = safeGetLS(STORAGE_KEYS.janParams, null) !== null;
-            if (snap.settings.janParams && (manual || !hasLocalJanParams)) {
-              state.janParams = { ...state.janParams, ...snap.settings.janParams };
-              const gEl = document.getElementById('jan-gmv-growth');
-              const rEl = document.getElementById('jan-refund-target');
-              const nEl = document.getElementById('jan-new-target');
-              if (gEl) gEl.value = state.janParams.gmvGrowth;
-              if (rEl) rEl.value = state.janParams.refundTarget;
-              if (nEl) nEl.value = state.janParams.newShareTarget;
-            }
-            // v4.7: Sync manually edited notes, titles, janOverrides & olQuota so colleagues see exact latest edits!
-            const remotePubTime = Date.parse(snap.publishedAt || snap.updatedAt || '') || 0;
-            const localPubTime = Date.parse(safeGetLS('lotmi_autoparts_last_pub_at', '') || '') || 0;
-            const shouldApplyRemoteEdits = manual || (remotePubTime > localPubTime);
-            if (shouldApplyRemoteEdits) {
+              if (snap.settings.janParams && typeof snap.settings.janParams === 'object') {
+                state.janParams = { ...state.janParams, ...snap.settings.janParams };
+                safeSetLS(STORAGE_KEYS.janParams, state.janParams);
+                if (typeof idbSet === 'function') idbSet('jan_params', state.janParams);
+                const gEl = document.getElementById('jan-gmv-growth');
+                const rEl = document.getElementById('jan-refund-target');
+                const nEl = document.getElementById('jan-new-target');
+                if (gEl) gEl.value = state.janParams.gmvGrowth;
+                if (rEl) rEl.value = state.janParams.refundTarget;
+                if (nEl) nEl.value = state.janParams.newShareTarget;
+              }
               if (snap.settings.customNotes && typeof snap.settings.customNotes === 'object') {
-                safeSetLS(STORAGE_KEYS.customNotes, snap.settings.customNotes);
+                state.customNotes = snap.settings.customNotes;
+                safeSetLS(STORAGE_KEYS.customNotes, state.customNotes);
               }
               if (snap.settings.customTitles && typeof snap.settings.customTitles === 'object') {
                 safeSetLS(STORAGE_KEYS.customTitles, snap.settings.customTitles);
+                if (typeof initEditableHeadings === 'function') initEditableHeadings();
+                if (typeof initEditableAllTitles === 'function') initEditableAllTitles();
               }
               if (snap.settings.janOverrides && typeof snap.settings.janOverrides === 'object') {
-                safeSetLS(STORAGE_KEYS.janOverrides, snap.settings.janOverrides);
+                state.janOverrides = snap.settings.janOverrides;
+                safeSetLS(STORAGE_KEYS.janOverrides, state.janOverrides);
+                if (typeof idbSet === 'function') idbSet('jan_overrides', state.janOverrides);
               }
               if (snap.settings.olQuota !== null && snap.settings.olQuota !== undefined) {
-                safeSetLS(STORAGE_KEYS.olQuota, snap.settings.olQuota);
+                const qNum = Number(snap.settings.olQuota);
+                if (qNum > 0) state.olQuotaPerStore = qNum;
+                safeSetLS(STORAGE_KEYS.olQuota, state.olQuotaPerStore);
               }
               if (snap.extraData && typeof snap.extraData === 'object') {
                 if (snap.extraData.quotaData) safeSetLS(STORAGE_KEYS.quotaData, snap.extraData.quotaData);
