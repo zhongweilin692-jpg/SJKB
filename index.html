@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v4.8</title>
+  <title>Lotmi-汽配组销售数据分析 v4.9</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -228,7 +228,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Lotmi-汽配组销售数据分析</h1>
-            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v4.8</span>
+            <span id="hdr-version-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 cursor-pointer hover:bg-blue-500/30 transition" title="点击查看更新日志">v4.9</span>
             <button id="btn-check-update" class="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer" title="检查版本更新与查看更新日志">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span>检查更新</span>
@@ -1410,7 +1410,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">看板名称与版本</div>
-            <p>Lotmi-汽配组销售数据分析 <strong id="sys-card-version">v4.8</strong><br />默认浏览器本地极速计算；组长点击顶部「同步发布」后，所有数据、手动分析与口径将推送至 GitHub 同步包，同事刷新即看最新版。</p>
+            <p>Lotmi-汽配组销售数据分析 <strong id="sys-card-version">v4.9</strong><br />默认浏览器本地极速计算；组长点击顶部「同步发布」后，所有数据、手动分析与口径将推送至 GitHub 同步包，同事刷新即看最新版。</p>
           </div>
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1">新登动态月份逻辑</div>
@@ -1432,7 +1432,7 @@
         <div class="flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
           <h3 class="text-sm font-bold">版本与更新检测</h3>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v4.8</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200" id="modal-curr-ver">v4.9</span>
         </div>
         <button id="btn-close-update-modal" class="text-slate-400 hover:text-white cursor-pointer">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1511,11 +1511,12 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v4.8';
+      const APP_VERSION = 'v4.9';
       const APP_BUILD_DATE = '2026-12-29';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
       const APP_CHANGELOG = [
+        { ver: 'v4.9', date: '2026-12-30', notes: '修复导入表四「在线新品列表」后看板不重算与刷新丢失的问题：补齐 IndexedDB 本地持久化与启动自动恢复、改用 renderAll(true) 强制重算缓存、同步更新卡片 4 徽标/文件名，并将开发月统计改为动态跟随「新登基准月」窗口。' },
         { ver: 'v4.8', date: '2026-12-30', notes: '紧急修复：补齐构建时遗漏的 4 项内置 JSON 数据注入（上月环比基准、在线与额度、新登汇总、店铺额度），彻底解决首屏 JSON.parse 报错导致的空白/不渲染问题。' },
         { ver: 'v4.7', date: '2026-12-30', notes: '修复「系统版本与口径说明」硬编码显示 v2.9 的问题（改为动态绑定当前版本）；修复同步发布遗漏手动编辑分析/标题/1月目标/额度的缺陷；顶部新增一键「同步发布」按钮，点击即可推送完整 lotmi_data_sync.json 到 GitHub，所有人刷新即看最新数据。' },
         { ver: 'v4.5', date: '2026-12-30', notes: '修复导入新数据后刷新回退到内置数据的问题：一旦导入新的「卖出记录」或「OZON账号每日明细」，将持久化写入本机 IndexedDB，刷新后优先且仅加载用户已导入的新数据（不再混用或回退至内置数据），也不再被自动远程旧同步包覆盖；点击「恢复内置数据」可随时重置。' },
@@ -1635,6 +1636,7 @@
         hasCustomDaily: false,
         dataVersion: 1,
         dailyVersion: 1,
+        onlineVersion: 1,
         liqVersion: 0,
         allOnlineStats: null,
         allOnlineVersion: 0,
@@ -2124,6 +2126,13 @@
           state.liqVersion++;
           changed = true;
         }
+        // Restore Table 4 (onlineListings / 在线新品列表) from IndexedDB
+        const idbTable4 = await idbGet('online_listings_custom');
+        if (idbTable4 && Array.isArray(idbTable4.stores) && idbTable4.totalLinks > 0) {
+          state.onlineListings = idbTable4;
+          state.onlineVersion++;
+          changed = true;
+        }
         // Restore allOnlineStats from IndexedDB backup if localStorage missed it
         if (!state.allOnlineStats) {
           const idbOl = await idbGet('all_online_stats');
@@ -2450,6 +2459,13 @@
 
         document.getElementById('imp-sales-badge').textContent = `已加载 ${fmtNum(state.records.length)} 笔`;
         document.getElementById('imp-sales-meta').textContent = `当前文件：${state.dataset.meta.sourceFile || '未知'}`;
+        const _curOl = state.onlineListings || (typeof rawOnlineEmbedded !== 'undefined' ? rawOnlineEmbedded : null);
+        if (_curOl && _curOl.totalLinks !== undefined) {
+          const _olB = document.getElementById('imp-ol-badge');
+          const _olM = document.getElementById('imp-ol-meta');
+          if (_olB) _olB.textContent = `已加载 ${fmtNum(_curOl.totalLinks)} 条`;
+          if (_olM) _olM.textContent = `当前：${_curOl.sourceFile || '在线新品列表'}`;
+        }
         document.getElementById('hdr-daily-status').textContent = `每日费用明细：${fmtNum(state.dailyCosts.length)} 条已接入`;
         document.getElementById('imp-daily-badge').textContent = `已加载 ${fmtNum(state.dailyCosts.length)} 条`;
         document.getElementById('imp-daily-meta').textContent = `当前文件：${state.dailyMeta.sourceFile || '未命名'}`;
@@ -3602,8 +3618,9 @@
                 if (sku) g.skuSet.add(sku);
                 if (spu) g.spuSet.add(spu);
                 const devYm = parseDateYm(r['开发时间']);
-                if (devYm.endsWith('-11')) g.dev11++;
-                else if (devYm.endsWith('-12')) g.dev12++;
+                const _nw = getNewWindow();
+                if (devYm === _nw.prev || devYm.endsWith('-11')) g.dev11++;
+                else if (devYm === _nw.curr || devYm.endsWith('-12')) g.dev12++;
                 if (String(r['刊登来源'] || '').toLowerCase() === 'ims') g.ims++;
                 if (parseNum(r['30天销量']) > 0) g.sold30++;
                 const st = String(r['总星级'] || '').trim();
@@ -3621,9 +3638,11 @@
                 totalAccounts: new Set(stores.map(s => s.acc)).size,
                 stores
               };
+              state.onlineVersion++;
+              idbSet('online_listings_custom', state.onlineListings);
               setLoading(false);
-              renderAll(false);
-              showToast(`已成功导入在线新品列表：${fmtNum(rows.length)} 条链接 / ${stores.length} 个店铺`, 'success');
+              renderAll(true);
+              showToast(`已导入并保存表四「在线新品列表」：${fmtNum(rows.length)} 条链接 / ${stores.length} 个店铺（刷新不丢失）`, 'success');
             } catch (err) {
               setLoading(false);
               showToast('解析在线列表失败：' + err.message, 'error');
@@ -4497,7 +4516,7 @@
       let lastAgg = null;
       function getAggCacheKey() {
         const f = state.filters;
-        return `${state.dataVersion}|${state.dailyVersion}|${state.netMode}|${state.momMode}|${state.liqRule}|${state.liqVersion}|${state.refundVersion}|${f.rep}|${f.acc}|${f.targetMonth}|${f.dateStart}|${f.dateEnd}`;
+        return `${state.dataVersion}|${state.dailyVersion}|${state.onlineVersion}|${state.netMode}|${state.momMode}|${state.liqRule}|${state.liqVersion}|${state.refundVersion}|${f.rep}|${f.acc}|${f.targetMonth}|${f.dateStart}|${f.dateEnd}`;
       }
       function ensureAgg() {
         const key = getAggCacheKey();
@@ -5896,7 +5915,9 @@
                 bindDropZone('drop-ol', 'input-ol-file', handleOnlineListFile);
         document.getElementById('btn-restore-ol').addEventListener('click', () => {
           state.onlineListings = rawOnlineEmbedded;
-          renderAll(false);
+          state.onlineVersion++;
+          idbSet('online_listings_custom', null);
+          renderAll(true);
           showToast('已恢复内置 12 月在线新品列表', 'success');
         });
         const btnUploadQuota = document.getElementById('btn-upload-quota');
