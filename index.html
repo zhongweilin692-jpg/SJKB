@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lotmi-汽配组销售数据分析 v5.4</title>
+  <title>Lotmi-汽配组销售数据分析 v5.5</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -1554,11 +1554,12 @@
       }
 
       // ==================== CONSTANTS & STORAGE ====================
-      const APP_VERSION = 'v5.4';
+      const APP_VERSION = 'v5.5';
       const APP_BUILD_DATE = '2026-12-31';
       const DEFAULT_REMOTE_UPDATE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/version.json';
       const DEFAULT_REMOTE_SITE_URL = 'https://zhongweilin692-jpg.github.io/SJKB/';
       const APP_CHANGELOG = [
+        { ver: 'v5.5', date: '2026-12-30', notes: '内置绑定你的 Supabase 项目地址与 Publishable Key，打开网址即可默认直连云端同步（支持一键推送、刷新 F5 自动拉取，免去手动填写配置）。' },
         { ver: 'v5.4', date: '2026-12-30', notes: '接入 Supabase（免绑卡）云端实时同步：配置 Project URL 与 Anon/Publishable Key 后支持一键推送/拉取云端快照、刷新网页自动同步（优先于静态 JSON），并内置一键复制建表 SQL。' },
         { ver: 'v5.3', date: '2026-12-31', notes: '修复标题悬停/编辑错位与筛选栏吸顶遮挡；移除 Ctrl+S 另存带入的插件污染与无效本地脚本引用；清理死代码与旧版注释；统一 12.21 调价分析与实时数据的毛利/文案口径。' },
         { ver: 'v5.0', date: '2026-12-30', notes: '完整修复「刊登额度与每日上新使用率」未随表四导入更新的问题：导入在线新品列表时同步重建每日上新趋势(dailyOnline)、各销售/店铺唯一新刊SKU(uniqueSkusByRep/Acc)与星级/来源统计并写入 IndexedDB 持久化；动态更新右上角「已接入店额度/在线新刊」徽标（不再写死 38,259）；导出同步版 HTML 时同步写回 quotaOnline 与 onlineListings。' },
@@ -6690,9 +6691,12 @@ drop policy if exists "allow_lotmi_read_write" on public.lotmi_dashboard_state;
 create policy "allow_lotmi_read_write" on public.lotmi_dashboard_state
   for all using (true) with check (true);`;
 
+      const DEFAULT_SUPABASE_URL = 'https://imbwhghznrpopawuwfhi.supabase.co';
+      const DEFAULT_SUPABASE_KEY = 'sb_publishable_gw0sXUKaB39T6ifP_RJigQ_vme7_pH_';
+
       function getSupabaseCfg() {
-        const url = (safeGetLS(STORAGE_KEYS.sbUrl, '') || '').trim().replace(/\/+$/, '');
-        const key = (safeGetLS(STORAGE_KEYS.sbKey, '') || '').trim();
+        const url = (safeGetLS(STORAGE_KEYS.sbUrl, '') || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
+        const key = (safeGetLS(STORAGE_KEYS.sbKey, '') || DEFAULT_SUPABASE_KEY).trim();
         const docId = (safeGetLS(STORAGE_KEYS.sbDocId, 'autoparts_main') || 'autoparts_main').trim();
         return { url, key, docId, configured: !!(url && key) };
       }
